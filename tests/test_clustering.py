@@ -8,7 +8,8 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.clustering import (add_improvement, bootstrap_stability, cramers_v, eta_squared, grid_index, hopkins,
+from src.clustering import (CLUSTER_FEATURES, add_improvement, bootstrap_stability, cluster_space, cramers_v,
+                            eta_squared, grid_index, hopkins, name_types, prepare_cluster_fires, underserved_cells,
                             hour_angle_columns, min_support_count, mine_rules, owner_group, wilson_bounds)
 
 
@@ -82,3 +83,52 @@ def test_add_improvement_uses_best_subrule():
     out = add_improvement(rules).set_index('antecedent')
     assert np.isnan(out.loc[[('a=1',)], 'improvement'].iat[0])
     assert out.loc[[('a=1', 'b=1')], 'improvement'].iat[0] == pytest.approx(-0.05)
+
+
+def _fires_for_cells():
+    # cell A: 40 remote fires (20 km); cell B: 40 close fires (2 km); cell C: 5 remote fires (too few)
+    rng = np.random.default_rng(0)
+    parts = []
+    for lat, lon, n, dist in ((40.0, -110.0, 40, 20.0), (35.0, -100.0, 40, 2.0), (45.0, -95.0, 5, 30.0)):
+        parts.append(pd.DataFrame({
+            'FIRE_YEAR': rng.integers(1992, 2019, n), 'LATITUDE': lat + rng.uniform(0, 0.01, n),
+            'LONGITUDE': lon + rng.uniform(0, 0.01, n), 'DOY_SIN': rng.uniform(-1, 1, n),
+            'DOY_COS': rng.uniform(-1, 1, n), 'DISC_HOUR': rng.choice([np.nan, 14.0], n), 'WEEKDAY': rng.integers(0, 7, n),
+            'D1_KM': np.full(n, dist), 'STATIONS_25KM': np.full(n, 1), 'OWNER': rng.choice(['BLM', 'PRIVATE'], n),
+            'CAUSE': rng.choice(['Natural', 'Human', 'Missing'], n), 'HOUR_MISSING': 0, 'LARGE': rng.integers(0, 2, n),
+            'FIRE_SIZE': rng.uniform(0.1, 500, n), 'STATE': 'NV', 'STACKED': False}))
+    return pd.concat(parts, ignore_index=True)
+
+
+def test_prepare_cluster_fires_adds_encodings_without_mutating():
+    table = _fires_for_cells()
+    original = table.copy()
+    fires = prepare_cluster_fires(table)
+    pd.testing.assert_frame_equal(table, original)
+    for col in ('HOUR_SIN', 'HOUR_COS', 'WEEKEND', 'OWNER_GRP', 'NATURAL', 'CAUSE_MISSING', 'LOG_SIZE'):
+        assert col in fires
+
+
+def test_underserved_cells_keeps_busy_remote_cells_only():
+    fires = prepare_cluster_fires(_fires_for_cells())
+    under = underserved_cells(fires, cell_km=25, min_fires=30, underserved_km=10)
+    assert len(under) == 1
+    assert np.exp(under['log_median_dist'].iat[0]) == pytest.approx(20.0)
+
+
+def test_cluster_space_fills_missing_hour_and_standardises():
+    fires = prepare_cluster_fires(_fires_for_cells())
+    cells = underserved_cells(fires, cell_km=25, min_fires=1, underserved_km=0)
+    cells.loc[cells.index[0], ['hour_sin', 'hour_cos']] = np.nan
+    X, scaler, hour_fill = cluster_space(cells, CLUSTER_FEATURES)
+    assert np.isfinite(X).all() and X.shape == (len(cells), len(CLUSTER_FEATURES))
+    X2, _, _ = cluster_space(cells, CLUSTER_FEATURES, scaler=scaler, hour_fill=hour_fill)
+    np.testing.assert_allclose(X, X2)
+
+
+def test_name_types_gives_four_distinct_names_from_centres():
+    centres = pd.DataFrame({'tribal_share': [0, 3, 0, 0], 'private_share': [2, 0, 0, 0],
+                            'log_median_dist': [0, 0, 2, 1]})
+    names = name_types(centres)
+    assert names == {0: 'Private-land spring fires', 1: 'Tribal lands', 2: 'Remote federal wildlands',
+                     3: 'Federal forests, partial coverage'}

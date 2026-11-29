@@ -7,6 +7,7 @@ from scipy.stats import norm
 from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, calinski_harabasz_score, davies_bouldin_score, silhouette_score
 from sklearn.neighbors import NearestNeighbors
+from sklearn.preprocessing import StandardScaler
 
 KM_PER_DEG = 111.32
 GRID_REF_LAT = 37.5            # fixed latitude for the east-west scale, so cells keep the same index everywhere
@@ -199,3 +200,59 @@ def add_improvement(rules: pd.DataFrame) -> pd.DataFrame:
     out['best_subrule_conf'] = best_parent
     out['improvement'] = out['confidence'] - out['best_subrule_conf']
     return out
+
+
+# ---------------------------------------------------------------- reusable RQ2 pipeline steps (optimisation phase)
+CLUSTER_FEATURES = ['log_fire_rate', 'season_sin', 'season_cos', 'hour_sin', 'hour_cos', 'weekend_share',
+                    'log_median_dist', 'log1p_stations_25km', 'federal_share', 'private_share', 'state_local_share',
+                    'tribal_share']
+
+
+def prepare_cluster_fires(table: pd.DataFrame) -> pd.DataFrame:
+    """Lower-48, non-stacked fires from the feature table, with the fire-level encodings the cells are built from."""
+    lon0, lon1, lat0, lat1 = CONUS_BOX
+    keep = (~table['STACKED'] & ~table['STATE'].isin(['AK', 'HI', 'PR'])
+            & table['LONGITUDE'].between(lon0, lon1) & table['LATITUDE'].between(lat0, lat1))
+    fires = table[keep].reset_index(drop=True)
+    return pd.concat([fires, hour_angle_columns(fires['DISC_HOUR'])], axis=1).assign(
+        WEEKEND=fires['WEEKDAY'] >= 5,
+        OWNER_GRP=owner_group(fires['OWNER']),
+        NATURAL=fires['CAUSE'].eq('Natural'),
+        CAUSE_MISSING=fires['CAUSE'].eq('Missing'),
+        LOG_SIZE=np.log10(fires['FIRE_SIZE'].clip(lower=0.01)))
+
+
+def underserved_cells(fires: pd.DataFrame, cell_km: float, min_fires: int, underserved_km: float) -> pd.DataFrame:
+    """Cell features of every cell with `min_fires`+ fires whose median fire is `underserved_km`+ from a station."""
+    cy, cx = grid_index(fires['LATITUDE'].to_numpy(), fires['LONGITUDE'].to_numpy(), cell_km)
+    cells = cell_features(fires.assign(CY=cy, CX=cx), fires['FIRE_YEAR'].nunique())
+    described = cells[cells['n_fires'] >= min_fires]
+    return described[np.exp(described['log_median_dist']) >= underserved_km].copy()
+
+
+def cluster_space(cells: pd.DataFrame, features: list[str], scaler: StandardScaler | None = None,
+                  hour_fill: pd.Series | None = None) -> tuple[np.ndarray, StandardScaler, pd.Series]:
+    """Standardised input matrix. Cells with no discovery times get the median diurnal pair; pass the fitted
+    `scaler` and `hour_fill` to place new cells in the same space."""
+    hours = cells[['hour_sin', 'hour_cos']]
+    if hour_fill is None:
+        hour_fill = hours.dropna().median()
+    filled = cells[features].assign(hour_sin=hours['hour_sin'].fillna(hour_fill['hour_sin']),
+                                    hour_cos=hours['hour_cos'].fillna(hour_fill['hour_cos']))
+    if scaler is None:
+        scaler = StandardScaler().fit(filled)
+    return scaler.transform(filled), scaler, hour_fill
+
+
+def name_types(centres: pd.DataFrame) -> dict:
+    """Name four clusters from their centres (standardised units), so names follow the data, not the labels."""
+    if len(centres) != 4:
+        return {c: f'Type {c}' for c in centres.index}
+    names, left = {}, list(centres.index)
+    for feature, name in [('tribal_share', 'Tribal lands'), ('private_share', 'Private-land spring fires'),
+                          ('log_median_dist', 'Remote federal wildlands')]:
+        pick = centres.loc[left, feature].idxmax()
+        names[pick] = name
+        left.remove(pick)
+    names[left[0]] = 'Federal forests, partial coverage'
+    return names

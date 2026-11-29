@@ -1,0 +1,118 @@
+// Typed client for the FastAPI backend (app/server.py). Every number on screen comes through here.
+
+export interface Day { year: number; doy: number; n: number; large: number; expected: number; top10_large: number; biggest: number }
+export interface Meta {
+  model: { family: string; version: string; source: string; train_years: string; calibration_years: string };
+  threshold: number; n_stations: number; n_federal: number; large_per_year: number;
+  knees: Record<string, number>; standard: { km: number[]; risk: number[] };
+  featured: { year: number; doy: number; label: string }[]; first_day: Day; last_day: Day;
+}
+export interface Fire {
+  id: number; lat: number; lon: number; state: string; owner: string; cause: string; hour: number | null;
+  d1: number; p: number; flag: boolean; large: boolean; acres: number;
+  name: string | null; county: string | null; unit: string | null; city: string | null; plss: string | null;
+  record: string | null;
+}
+export interface FireDetail extends Fire {
+  year: number; doy: number; d2: number; d3: number; stations_25km: number; cell_type: string | null;
+  base_logit: number; groups: { group: string; value: number }[]; curve: { km: number; p: number }[];
+}
+export interface LiveFire extends Fire {
+  key: string; discovered_ms: number; discovered_local: string; out: boolean;
+  percent_contained: number | null;
+}
+export interface LiveFireDetail extends LiveFire {
+  d2: number; d3: number; stations_25km: number; cell_type: string | null; base_logit: number;
+  groups: { group: string; value: number }[]; curve: { km: number; p: number }[]; scored_ms: number;
+}
+export interface LiveStatus {
+  ok: boolean | null; error: string | null; last_poll_ms: number | null; new: number; fetched: number;
+  tracked: number; last_7_days: number; source: string; poll_minutes: number; running: boolean;
+}
+export interface SitePoint {
+  lat: number; lon: number; model_lat: number; model_lon: number; road_ok: boolean | null; snap_m: number | null;
+  detour: number | null; minutes: number | null; note: string; avoided_plan_years: number;
+  centre_avoided_plan_years: number;
+}
+export interface Site {
+  site: number; rank: number; name: string; lat: number; lon: number; type: string; km_today: number;
+  cell_lat: number; cell_lon: number; point: SitePoint | null;
+  fires_per_year: number; avoided: number; avoided_acres?: number | null; acres_each: number; snap_km?: number;
+}
+/** A cell a plan lowers; `steps` lists [build step (0-based), risk after it] each time a station lowered it. */
+/** A federal or state wildland station: [lon, lat, name, agency, kind]. */
+export type FederalStation = [number, number, string, string, string];
+export interface Helped { cell: number; risk: number; before: number; steps?: [number, number][] }
+/** Real 2019-2024 large fires that started beyond a station's reach: [lon, lat, first step within reach or -1, acres]. */
+export interface Coverage {
+  radius_km: number; years: string; total: number; reached: number; acres_reached: number; acres_total: number;
+  fires: [number, number, number, number][];
+}
+export interface WhatIf { sites: Site[]; fires: number; acres: number; helped: Helped[]; best_same_budget: number; growth: number }
+export interface Plan {
+  label: string; unit: 'fires' | 'acres'; budget: number; fit_only: boolean; sites: Site[]; fires: number; acres: number;
+  helped: Helped[]; strategies: { key: string; label: string; curve: number[] }[]; hindsight: number[];
+  vs_covering: number | null; growth: number; large_per_year: number; max_budget: number; coverage: Coverage;
+}
+export interface AreaType {
+  name: string; cells: number; median_km: number; stations_25km: number;
+  shares: { federal: number; private: number; state_local: number; tribal: number };
+  help: string; sites_in_50: number; expected_large: number; avoided_by_50: number;
+}
+export interface Areas {
+  types: AreaType[]; type_order: string[]; config: Record<string, unknown>;
+  not_under_served: { help: string; sites_in_50: number; avoided_by_50: number };
+}
+export interface Health {
+  model: Meta['model']; threshold: number; metrics: Record<string, number | null>;
+  calibration: { bins: { lo: number; hi: number; n: number; predicted: number; observed: number }[];
+    by_year: { year: number; n: number; large: number; expected: number }[]; base_rate: number };
+  sources: { name: string; use: string; detail: string }[];
+  live: { tracked: number; checked: number; min_age_days: number; large: number; expected: number;
+    at_discovery: number } | null;
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+const cache = new Map<string, Promise<unknown>>();
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init });
+  if (!res.ok) {
+    let detail = `${res.status} ${res.statusText}`;
+    try { detail = (await res.json()).detail ?? detail; } catch { /* body was not JSON */ }
+    throw new ApiError(res.status, typeof detail === 'string' ? detail : 'Request was not accepted');
+  }
+  return res.json() as Promise<T>;
+}
+
+function cached<T>(path: string): Promise<T> {
+  if (!cache.has(path)) {
+    const p = request<T>(path);
+    p.catch(() => cache.delete(path));
+    cache.set(path, p);
+  }
+  return cache.get(path) as Promise<T>;
+}
+
+export const api = {
+  meta: () => cached<Meta>('/api/meta'),
+  days: (year: number) => cached<Day[]>(`/api/days?year=${year}`),
+  fires: (year: number, doy: number) => cached<Fire[]>(`/api/fires?year=${year}&doy=${doy}`),
+  fire: (id: number) => cached<FireDetail>(`/api/fires/${id}`),
+  cells: () => cached<GeoJSON.FeatureCollection>('/api/layers/cells'),
+  stations: () => cached<[number, number][]>('/api/layers/stations'),
+  federal: () => cached<FederalStation[]>('/api/layers/federal'),
+  snap: (lat: number, lon: number) => request<Site>(`/api/sites/snap?lat=${lat}&lon=${lon}`),
+  whatif: (sites: number[]) => request<WhatIf>('/api/whatif', { method: 'POST', body: JSON.stringify({ sites }) }),
+  plan: (unit: string, budget: number, fitOnly: boolean) =>
+    cached<Plan>(`/api/plan?unit=${unit}&budget=${budget}&fit_only=${fitOnly}`),
+  areas: () => cached<Areas>('/api/areas'),
+  health: () => request<Health>('/api/health'),
+  liveStatus: () => request<LiveStatus>('/api/live/status'),
+  liveFires: (days: number) => request<LiveFire[]>(`/api/live/fires?days=${days}`),
+  liveFire: (key: string) => request<LiveFireDetail>(`/api/live/fire?key=${encodeURIComponent(key)}`),
+  liveRefresh: () => request<LiveStatus>('/api/live/refresh', { method: 'POST' }),
+};

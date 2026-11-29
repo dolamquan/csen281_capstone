@@ -120,8 +120,9 @@ def load_feature_table(cache_path, root=None, rebuild=False):
     cache_path = Path(cache_path)
     if cache_path.is_file() and not rebuild:
         return pd.read_parquet(cache_path)
-    db, stations_path = data_paths(root)
-    table = build_table(load_fires(db), load_stations(stations_path))
+    from src.station_set import load_station_set          # $CAPSTONE_STATIONS picks the set; default HIFLD
+    db, _ = data_paths(root)
+    table = build_table(load_fires(db), load_station_set(repo_root(root)))
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     table.to_parquet(cache_path, index=False)
     return table

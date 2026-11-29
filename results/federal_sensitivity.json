@@ -1,0 +1,13 @@
+{
+  "fires": 488613,
+  "far_km": 20.0,
+  "fires_closer": 4115,
+  "large_fires_closer": 202,
+  "median_drop_km_where_closer": 1.89,
+  "far_share_before": 0.0433,
+  "far_share_after": 0.0426,
+  "far_share_federal_before": 0.2158,
+  "far_share_federal_after": 0.2109,
+  "large_far_share_of_acres_before": 0.4071,
+  "large_far_share_of_acres_after": 0.3958
+}
