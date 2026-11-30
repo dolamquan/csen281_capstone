@@ -132,7 +132,7 @@ export const planView: View = {
             </label>
             <div class="seg" role="group" aria-label="Count benefit as">
               <button data-unit="fires" aria-pressed="${!acres}">Large fires</button>
-              <button data-unit="acres" aria-pressed="${acres}" ${state.fit ? 'disabled title="The fit-only plan is chosen on fire counts"' : ''}>Acres</button>
+              <button data-unit="acres" aria-pressed="${acres}" ${state.fit ? 'title="Switches off the station-fit filter: that plan is ranked on fire counts only"' : ''}>Acres</button>
             </div>
           </div>
           <label class="check" style="margin-top:8px"><input type="checkbox" id="fit" ${state.fit ? 'checked' : ''}> Only where a station is the right tool (private-land spring fires, cells 5–10 km from help)</label>
@@ -268,6 +268,7 @@ export const planView: View = {
       });
       $$<HTMLButtonElement>('[data-unit]', panel).forEach((b) => b.addEventListener('click', () => {
         state.unit = b.dataset.unit as 'fires' | 'acres';
+        if (state.unit === 'acres') state.fit = false;   // the station-fit plan is ranked on fire counts only
         void load();
       }));
       $<HTMLInputElement>('#fit', panel)!.addEventListener('change', (e) => {
