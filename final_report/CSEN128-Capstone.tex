@@ -1,0 +1,307 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[letterpaper,top=0.85in,bottom=0.9in,left=0.65in,right=0.65in,columnsep=0.28in]{geometry}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{stix2}                 % body and math font (as in the milestone reports)
+\usepackage[scaled=0.92]{helvet}   % sans font for title, headings and captions
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{titleblue}{RGB}{24,64,120}
+\graphicspath{{../figures/}{../optimization/figures/}}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=*}
+\captionsetup{font=small,labelfont={bf,sf},labelsep=period}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+
+\titleformat{\section}{\sffamily\bfseries\large\color{titleblue}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\sffamily\bfseries\normalsize}{\thesubsection.}{0.5em}{}
+\titleformat{\paragraph}[runin]{\sffamily\bfseries\small}{}{0pt}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+\titlespacing*{\subsection}{0pt}{9pt}{4pt}
+\titlespacing*{\paragraph}{0pt}{6pt}{0.5em}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setcounter{topnumber}{2}
+\setcounter{dbltopnumber}{1}
+
+\newcommand{\reporttitle}{Far from Help: Fire-Station Distance, Large Wildfires, and Where New Stations Would Matter}
+\newcommand{\shorttitle}{Far from Help: Fire-Station Distance and Large Wildfires}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[R]{\footnotesize\itshape\shorttitle}
+\fancyfoot[L]{\footnotesize\sffamily\textbf{\thepage}\quad CSEN 281}
+\fancyfoot[R]{\footnotesize\sffamily Santa Clara University\quad\textbf{November, 2026}\quad Final Capstone Report}
+\fancypagestyle{first}{%
+  \fancyhf{}
+  \fancyfoot[L]{\footnotesize\sffamily CSEN 281}
+  \fancyfoot[R]{\footnotesize\sffamily Santa Clara University\quad\textbf{November, 2026}\quad Final Capstone Report\quad\textbf{1--\pageref{LastPage}}}%
+}
+
+\begin{document}
+\twocolumn[{%
+\begin{flushleft}
+{\sffamily\bfseries\small CSEN 281 - Final Capstone Report}\par\vspace{8pt}
+{\sffamily\bfseries\LARGE\color{titleblue}\reporttitle\par}\vspace{8pt}
+{\sffamily\bfseries\normalsize Quan Do\textsuperscript{a} and Nandingoo Erdenebat\textsuperscript{b}\par}\vspace{6pt}
+{\footnotesize\itshape \textsuperscript{a}CSEN - qldo@scu.edu\\
+\textsuperscript{b}CSEN - nerdenebat@scu.edu\par}
+\end{flushleft}
+\vspace{14pt}
+}]
+\thispagestyle{first}
+
+%=====================================================================
+\section{Abstract}
+%=====================================================================
+Most US wildfires are put out while small; a few escape and burn most of the land. We ask whether \emph{how far a fire starts from help} is part of the reason. We join all 2.66 million fires in the FPA-FOD 7th edition (1992--2024)~\cite{short2026} to the nearest of 52{,}057 HIFLD fire and EMS stations~\cite{hifld} and study three questions. \textbf{RQ1 (supervised):} does distance to the nearest station raise the probability that a fire reaches 100 acres, once location and season are known? Each doubling of distance multiplies the adjusted odds by about 1.8 (2.1 in 2019--2024). A tuned, calibrated XGBoost model trained on 1992--2016 reaches PR-AUC 0.198 and ROC-AUC 0.863 on the held-out 2019--2024 fires (no-skill PR-AUC 0.025), and the station features add $+0.019$ PR-AUC (95\% block-bootstrap interval 0.015--0.024) on top of each place's own fire history. \textbf{RQ2 (unsupervised):} the 2{,}016 under-served grid cells (12\% of fires, 38\% of acres) fall into four reproducible types, each needing a different kind of help. \textbf{Placement:} turning the frozen RQ1 model into a facility-location problem, a new station mainly protects fires within about 5--8~km of it, and model-guided sites chosen on 2010--2018 are estimated to avoid 2.1 times as many large fires as a maximal-covering rule on 2019--2024 (3.1 times the acres). Even so, 100 new stations avoid under 1\% of large fires, so stations are one lever among several. Because the data are observational and the placement is scored by the same model that chose it, these are model-based estimates, not causal effects. We close with a web application that replays the held-out years and scores live NIFC incidents.
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+Fire size is extremely skewed: class G fires (5{,}000+ acres) are 0.2\% of US fires but about 75\% of the area burned. What decides whether a fire becomes one of the few that escape? Fuel, weather and terrain matter, but so does how quickly someone can reach it. FPA-FOD records where and when every fire started and how large it grew, but not where firefighting resources are. Adding a second dataset, the HIFLD Fire and EMS Stations layer, lets us measure each fire's distance to the nearest station.
+
+The project ran in four milestones: exploratory analysis (Milestone 1), a supervised pipeline for RQ1 (Milestone 2), an unsupervised pipeline for RQ2 (Milestone 3) and an optimisation phase. This report presents the final, combined pipeline (\code{capstone_final.ipynb}) and adds a placement study that turns the two answers into a recommendation:
+\begin{itemize}
+\item \textbf{RQ1.} How much does distance to the nearest fire station raise the probability that a wildfire becomes large ($\geq$100 acres), after accounting for where and when it started?
+\item \textbf{RQ2.} Among areas that have fires but no station nearby, what distinct types exist, and what kind of help would each type need?
+\item \textbf{Placement.} With a fixed budget of new stations, where would they avoid the most large fires, and where is a station the wrong tool?
+\end{itemize}
+
+\paragraph{One design rule throughout.} Fires from 2019--2024 are held out from every modelling choice and used only to score the final models, the cell types and the placement plans. RQ1 trains on 1992--2016 and uses 2017--2018 for validation, calibration and the decision threshold.
+
+%=====================================================================
+\section{Data}
+%=====================================================================
+\paragraph{Fires.} FPA-FOD 7th edition: 2{,}657{,}164 fires with discovery date and time, location, final size, cause, land owner and reporting agency. Three quirks shape the design. (i) Reporting changes in 2020--21: after 2020 almost every record is labelled \code{INTERAGCY}, and about 30\% of fires are coded ``other cause'' from 2021, so a time-based split is required and the source system is never a feature. (ii) Exact coordinates shared by 200+ fires are reporting offices and placeholders, not ignitions (``stacked'' locations); they are dropped. (iii) Sizes and times are rounded by hand, so size is used only through the binary target $\text{LARGE}=\mathbb{1}[\text{size}\geq 100\text{ acres}]$ (classes D--G, 2.5\% of test fires).
+
+\paragraph{Stations.} The HIFLD layer holds 52{,}057 points, 93\% loaded in 2015--2023. It is a snapshot of today's stations and is mostly municipal and county stations: only 0.6\% of names identify a wildland agency. Distance therefore means ``distance to the nearest structural station'', not to any firefighting resource. For each fire we compute great-circle distances to the three nearest stations (BallTree, haversine) and the number of stations within 25~km.
+
+\paragraph{The median fire} starts 4.2~km from a station and 90\% start within 13.9~km. Coverage of fires and of land are very different: 58\% of fires start within 5~km of a station but they account for only 14\% of acres burned.
+
+%=====================================================================
+\section{Does Distance Matter? Exploratory Evidence}
+\label{sec:eda}
+%=====================================================================
+The share of fires reaching 100+ acres rises steadily with distance, from 0.75\% within 2~km to 16.9\% beyond 40~km (Figure~\ref{fig:distance}), and mean time to containment rises from 0.3 to 8.5 days. Remote fires are a different mix (the lightning share climbs from 3\% to 80\%), so we check the trend inside strata. It holds in every region $\times$ cause group, and the curves for 1992--2014 and 2015--2024 are almost identical.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{large_by_distance.png}
+\caption{Share of fires reaching 100+ acres (left, 95\% intervals) and mean days to containment (right) by distance to the nearest station, all fires 1992--2024.}
+\label{fig:distance}
+\end{figure}
+
+\paragraph{Adjusted odds ratios.} A logistic regression of LARGE on $\log_2(d+1)$, with $d$ in km, gives the odds multiplier per doubling of distance. It is 1.90 unadjusted and \textbf{1.80} [1.76, 1.84] after adjusting for state, land owner, month and year; adding cause barely moves it (1.79). The ratio is above 1 in all 17 region, owner and cause groups (1.26--2.77) and in all 33 years, and it grows with the size cut-off (1.55 at 10 acres, 2.07 at 1{,}000 acres), as expected if distance matters most for fires that escape initial attack. It is weakest on federal land (BLM 1.33, USFS 1.35), where wildland crews missing from the station layer do the initial attack.
+
+\paragraph{Robustness to the station list.} Deleting 25\%, 50\% and 75\% of stations at random lowers the ratio to 1.70, 1.61 and 1.46 but never removes it. Random gaps in the layer dilute the estimate toward 1, so if anything the effect is understated.
+
+\paragraph{Under-reporting.} If small remote fires simply went unrecorded, the far end of the distance range would have few class A fires. Instead the class A share is 55\% in the nearest bin, 29\% near 6~km and back to 52\% in the farthest bin, so under-reporting cannot explain the trend on its own.
+
+\paragraph{Would more stations close the gap?} A greedy maximal-covering placement~\cite{church1974} of 200 new stations, chosen on 1992--2018 uncovered large fires, raises 10~km coverage of 2019--2024 large fires only from 57.4\% to 61.3\%. More stations alone close the gap slowly, which motivates both RQ2 and the model-guided placement of Section~\ref{sec:placement}.
+
+%=====================================================================
+\section{RQ1: Predicting Large Fires}
+%=====================================================================
+\subsection{Setup}
+\paragraph{Features.} Every input is known when a fire is reported. \emph{Base controls:} state, land owner, latitude and longitude, cyclically encoded day of year, weekday, discovery hour and a missing-hour flag. \emph{Station features:} $\log_2(d_k+1)$ for the three nearest stations and $\log(1+n_{25})$. \emph{History features} (added in the optimisation phase): the fire rate and the smoothed large-fire rate of the fire's 25~km cell over all \emph{earlier} years (shrunk toward the national rate with 20 pseudo-fires), and the number of fires in the same 25~km and 100~km cells in the 7 days before. An assertion blocks post-ignition columns (size, containment, cause) from every feature set, and unit tests check that the history features never see the current or later years.
+
+\paragraph{Validation.} Training on 1992--2016, validation on 2017--2018, test on 2019--2024, scored once. Hyperparameters are tuned with Optuna~\cite{akiba2019} (TPE, median pruning) on three expanding time folds inside the training years (validate 2011--12, 2013--14, 2015--16), maximising mean PR-AUC, with the undersampling ratio (1:5 to 1:40) tuned jointly. The number of trees for the final refit comes from the folds' early-stopping points, so the validation years are not used for tuning. Isotonic regression on 2017--2018 maps the undersampled scores to probabilities, and the F1-optimal threshold is fixed on the same years. Each family is fitted with and without the station features, and the gap answers RQ1.
+
+\subsection{Results}
+Table~\ref{tab:rq1} compares the Milestone~2 configurations with the tuned models. Every family improves (logistic regression $+47\%$, XGBoost $+27\%$, LightGBM $+24\%$, random forest $+9\%$). The final model, chosen on \emph{validation} PR-AUC, is XGBoost~\cite{chen2016} with history and station features (depth 12, learning rate 0.024, L2 10.7, $\gamma=2.9$, 368 trees, undersampling 1:20). On 2019--2024 it reaches PR-AUC 0.198, 7.8 times the no-skill 0.025, and at the frozen threshold (0.161) it catches 36\% of large fires with precision 0.20, against one large fire in 40 by chance (Figure~\ref{fig:benchmark}).
+
+\begin{table}[t]
+\centering\small
+\caption{Test years 2019--2024 (no-skill PR-AUC 0.025). ``M2'' = Milestone~2 settings; ``tuned'' = optimisation phase with history and station features. Brier score after isotonic calibration.}
+\label{tab:rq1}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Family & Version & PR-AUC & ROC-AUC & Brier \\
+\midrule
+Logistic reg. & M2    & 0.106 & 0.794 & 0.0236 \\
+              & tuned & 0.156 & 0.831 & 0.0229 \\
+Random forest & M2    & 0.170 & 0.838 & 0.0229 \\
+              & tuned & 0.185 & 0.855 & 0.0225 \\
+LightGBM      & M2    & 0.157 & 0.844 & 0.0234 \\
+              & tuned & 0.195 & 0.862 & 0.0225 \\
+XGBoost       & M2    & 0.156 & 0.844 & 0.0235 \\
+              & tuned & \textbf{0.198} & \textbf{0.863} & \textbf{0.0225} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{final_benchmark.png}
+\caption{Final RQ1 models on 2019--2024. Left: precision--recall curves, Milestone~2 settings (dotted) and tuned (solid). Middle: calibration of the final XGBoost model before and after isotonic calibration (log scales). Right: row-normalised confusion matrix at the frozen threshold 0.161.}
+\label{fig:benchmark}
+\end{figure*}
+
+\paragraph{Does the station gain survive?} The history features overlap with remoteness (correlation 0.15--0.33 with the station features), so they absorb part of what distance carried in Milestone~2, where the station gain was $+0.026$ to $+0.048$. With history in both models and both sides tuned, the station features still add \textbf{$+0.013$ to $+0.020$} PR-AUC in all four families, and the gain is positive in 100\% of 200 bootstrap resamples of whole state-by-year blocks (Table~\ref{tab:gain}). In Milestone~2 the gain was also positive in all eight regions and in 7 of 8 regions held out entirely from training, so the model learns a general distance relationship rather than memorising places.
+
+\begin{table}[t]
+\centering\small
+\caption{Station gain on 2019--2024 for tuned models whose baseline already includes the history features; 95\% intervals from 200 state-by-year block-bootstrap resamples (315 blocks).}
+\label{tab:gain}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Family & without & with & gain & 95\% interval \\
+\midrule
+Logistic reg. & 0.136 & 0.156 & $+0.020$ & 0.015--0.025 \\
+Random forest & 0.172 & 0.185 & $+0.013$ & 0.008--0.019 \\
+LightGBM      & 0.182 & 0.195 & $+0.013$ & 0.008--0.020 \\
+XGBoost       & 0.179 & 0.198 & $+0.019$ & 0.015--0.024 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What the model learned.} By summed mean $|$SHAP$|$~\cite{lundberg2017} the station features are the third group (base controls 1.01, history 0.88, stations 0.58 log-odds). Their contribution is flat below about 1~km and rises roughly linearly in log distance, the same shape as Figure~\ref{fig:distance}. From the nearest to the farthest distance bin it multiplies the odds of a large fire by about 5.
+
+\paragraph{Caveats.} Test scores are well below validation scores for every family (0.198 vs 0.267 for the final model), which reflects a harder test period: the 2019--2024 years have fewer large fires and include the reporting changes. The family ranking is the same on both. Calibration is good overall, but the highest-risk band is over-confident in 2019--2024 (Figure~\ref{fig:benchmark}, middle), so the top probabilities should be read as a ranking.
+
+\paragraph{Answer to RQ1.} Distance to the nearest station carries real, transferable information about whether a fire becomes large: about 1.8 times the odds per doubling after adjustment, and a consistent out-of-sample PR-AUC gain that survives tuning and a baseline that knows each place's fire history.
+
+%=====================================================================
+\section{RQ2: Types of Under-Served Places}
+%=====================================================================
+We divide the lower 48 states into 25~km cells and describe each cell with 30+ fires in 1992--2018 by how its fires behave: fire rate, cyclically encoded season and discovery hour, weekend share, station access and land-owner shares. Cause, size, reporting agency and region are held out for validation. The \emph{under-served} cells are those whose median fire is 10~km or more from a station: 2{,}016 cells holding 11.9\% of fires but 38.1\% of acres. Internal indices disagree on $k$, so $k$ is chosen by a bootstrap-stability rule fixed in advance~\cite{benhur2002}: the largest $k$ at which at least 90\% of resampled pairs agree with ARI above 0.8. This gives $k=4$ (92\%; silhouette 0.17, so the types overlap). Figure~\ref{fig:types} and Table~\ref{tab:types} describe the types.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{cluster_profile_map.png}
+\caption{The four types ($k=4$). Left: cluster centres in standardised units. Right: under-served cells coloured by type; grey cells have 30+ fires but are not under-served. Coordinates were never an input.}
+\label{fig:types}
+\end{figure*}
+
+\begin{table}[t]
+\centering\small
+\caption{The four under-served types and the help that fits each.}
+\label{tab:types}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.25\columnwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.27\columnwidth}@{}}
+\toprule
+Type (cells) & What defines it & What fits \\
+\midrule
+Remote federal wildlands (617) & 30~km from a station, summer lightning (76\%), 21 of the 100 largest fires & detection, aviation, pre-positioned initial attack \\
+Federal forests, partial coverage (788) & 15~km, summer lightning, low large-fire rate (4.9\%) & federal crews; private in-holdings \\
+Private-land spring fires (414) & 15~km, spring grass and range fires, 83\% state and local reports, large-fire rate 9.9\% & rural and volunteer stations, burn restrictions \\
+Tribal lands (197) & busy cells, 20~km, low large-fire rate & tribal and BIA programmes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Validation.} The types separate held-out lightning share ($\eta^2=0.46$), reporting agency ($\eta^2=0.60$) and region (Cram\'er's $V=0.43$). 84.7\% of cells keep their type when re-assigned from 2019--2024 fires alone ($\kappa=0.78$), and K-Means on principal components gives the same partition (ARI 0.98). Varying the grid (15, 25, 40~km) and the cut-off (5, 10, 15~km) changes how many cells are under-served (6--36\% of fires) and moves the borders (fire-level ARI 0.40--0.70 against the reference), but every setting finds a few types that still separate held-out lightning share ($\eta^2=0.36$--0.64). A complementary association-rule pass~\cite{agrawal1994}, with support and confidence thresholds derived from a precision target and a Bonferroni bound, finds 121 rules, 98\% of which keep lift above 1 on 2019--2024.
+
+\paragraph{Answer to RQ2.} The under-served places are not one problem. Two of the four types are federal land where a structural station is the wrong tool, and only one (private-land spring fires) is a natural place for new stations.
+
+%=====================================================================
+\section{From Problem to Placement}
+\label{sec:placement}
+%=====================================================================
+\subsection{Method}
+This is \emph{predict, then optimise}. The frozen RQ1 model says how much a fire's risk falls when a station is added at a given distance; a greedy algorithm picks the sites that lower the total expected number of large fires most. No model is refitted.
+
+\paragraph{Distance standard.} For 40{,}000 random 2019--2024 fires we stretch or shrink each fire's station network so that its nearest station is $d$ km away (the second and third distances scale with it and the 25~km count falls with the square) and rescore the fire.
+
+\paragraph{Response curves.} Candidate sites are the centres of the 4{,}518 cells with 30+ fires whose median fire is at least 5~km from a station. For each cell, up to 200 fires are rescored with one new station inserted 1--50~km away into the sorted list of the three nearest. A site $h$ km from a neighbouring cell's centre is treated as $\sqrt{h^2+s^2}$ km from its fires, where $s$ is the cell's mean fire-to-centre distance. Curves for \emph{planning} use 2010--2018 fires; curves for \emph{scoring} use 2019--2024 fires.
+
+\paragraph{Objective.} Expected large fires avoided per year, $\sum_c w_c\,(p_c - \min_{s\in S} r_{cs})$, where $w_c$ is the cell's fires per year, $p_c$ its current mean risk and $r_{cs}$ its risk with a station at site $s$. Each cell is credited only with its best new station, so overlapping stations are not double-counted. This is a facility-location objective: it is monotone and submodular, so the greedy plan reaches at least $1-1/e\approx 63\%$ of the optimum~\cite{nemhauser1978}. We compare it with the covering rule of Section~\ref{sec:eda}, the busiest cells, the remotest cells and random sites, and with a \emph{hindsight} plan that runs the greedy on the 2019--2024 curves themselves (a ceiling, not a real option).
+
+\subsection{Results}
+\paragraph{A station has to be close to matter.} Mean model risk is about 1\% for fires within 1~km of help and rises to 5.3\% at 64~km. Half of the rise between 1 and 32~km has happened by 5.1~km, 70\% by 7.8~km and 90\% by 15.7~km. A new station therefore lowers risk mainly for fires within about 5--8~km of it, which gives a planning standard.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{placement_budget.png}
+\caption{Expected large fires avoided per year on 2019--2024 as new stations are added. All plans except hindsight are chosen on 2010--2018.}
+\label{fig:budget}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{Expected large fires avoided per year, 2019--2024, by number of new stations. Model estimates; every plan is scored with the frozen RQ1 model.}
+\label{tab:budget}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Plan & 10 & 25 & 50 & 100 \\
+\midrule
+Model-guided            & \textbf{4.4} & \textbf{7.1} & \textbf{11.4} & \textbf{16.7} \\
+Covering rule           & 2.1 & 3.5 & 5.3 & 10.4 \\
+Remotest cells          & 0.4 & 2.0 & 3.6 & 6.9 \\
+Busiest cells           & 0.8 & 2.2 & 2.9 & 4.9 \\
+Random                  & 0.3 & 0.7 & 1.6 & 3.2 \\
+\midrule
+Hindsight (ceiling)     & 5.4 & 9.9 & 16.0 & 24.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Where a station goes matters.} Chosen on 2010--2018 and scored on 2019--2024, 50 model-guided stations avoid an estimated 11.4 large fires a year, \textbf{2.1 times} the covering rule, and reach 71\% of the hindsight ceiling (Table~\ref{tab:budget}, Figure~\ref{fig:budget}). Weighting each cell's avoided fires by its median large-fire size (1992--2018 only), the plan avoids \textbf{3.1 times} the covering rule's acres at 50 stations. The remotest and busiest cells both do worse than the covering rule.
+
+\paragraph{The total is small.} 100 well-placed stations avoid about 16.7 of the 1{,}953 large fires a year in the lower 48 (0.86\%). That is a good return, since 100 stations add only 0.19\% to the existing network, but stations alone are a small lever.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{placement_map.png}
+\caption{Where 50 new stations would go (sites chosen on 2010--2018). Stars: model-guided plan. Circles: covering rule. Dots: candidate cells coloured by RQ2 type.}
+\label{fig:map}
+\end{figure*}
+
+\paragraph{Where the sites land.} The first sites are in two kinds of place (Figure~\ref{fig:map}): remote federal wildland in central Idaho and eastern Montana, 42--63~km from a station today, and busy cells just inside the under-served cut-off in the Texas and Louisiana Gulf coast, northwestern Minnesota and north-central North Dakota. 13 of the 50 sites are remote federal wildlands, exactly where RQ2 says a structural station is the wrong tool: the model finds \emph{where} faster initial attack pays, and RQ2 says \emph{what form} it should take. Restricting sites to places where a station fits (private-land spring fires and cells 5--10~km from help) keeps about three quarters of the benefit (8.6 vs 11.4 a year). Site 22, in Hutchinson County, TX, has its cell centre about 9~km from where the 2024 Smokehouse Creek fire, the largest in Texas history, started; it was chosen on 2010--2018 fires only.
+
+\paragraph{Robustness.} If part of the distance effect is confounding, the true effect is smaller. Halving every risk drop on the logit scale roughly halves every number (5.8 a year at 50 stations), but the model-guided plan still avoids 2.2 times as many large fires as the covering rule, and 46 of its 50 sites are unchanged. A plan chosen on 2001--2009 instead shares 21 of 50 sites exactly, 62\% of its sites lie within 30~km of a 2010--2018 site, and it scores 10.6 vs 11.4 on 2019--2024. The plan is a regional shortlist for local study, not a list of addresses.
+
+%=====================================================================
+\section{The Far from Help Application}
+%=====================================================================
+The frozen models power a web application (FastAPI back end, Vite/TypeScript/MapLibre front end). \emph{Replay} steps through any day of 2019--2024 and shows each fire's calibrated risk, its nearest stations and why the model flagged it; on 26 February 2024, the day of the Smokehouse Creek and Windy Deuce fires, the model flags 35 fires, which include 16 of the day's 46 large fires and 99\% of its large-fire acres. A \emph{what-if} view moves a station and rescores the fires around it, a \emph{plan} view shows the placement shortlist with a road-access check (OSRM) on every site, and an \emph{areas} view maps the RQ2 types. \emph{Live} mode polls NIFC WFIGS incidents, rebuilds the same discovery-time features (owner mapping, local time, cell history and recent load) and scores new fires as they are reported. The code is covered by 172 unit and API tests.
+
+%=====================================================================
+\section{Limitations}
+%=====================================================================
+\begin{enumerate}
+\item \textbf{Association, not causation.} Remote places differ in fuel, terrain, weather, detection delay and suppression policy (some federal wilderness fires are deliberately left to burn), none of which is in FPA-FOD. Distance may partly stand in for them.
+\item \textbf{Placement is scored by the model that chose it.} ``Fires avoided'' are model estimates, not observed outcomes, and the model-guided plan maximises the very score it is compared on, so it is expected to rank first. The 2.1$\times$ shows what a model-aware plan gains \emph{if} the model's distance effect is right; the half-effect check bounds, but does not remove, this dependence.
+\item \textbf{The station layer.} A present-day snapshot of mostly structural stations, applied to fires back to 1992. Federal wildland stations are mostly missing; adding 244 of them (\code{results/federal_sensitivity.json}) brings only 0.8\% of test fires closer to a station, by a median 1.9~km, so a retrain on that set would change little. Stations that do not fight wildland fires remain in the list.
+\item \textbf{Straight-line distance}, not road travel time; the application's road check filters sites, but the model does not use travel time.
+\item \textbf{No weather or fuel data.} Wind, fuel moisture and drought drive final size; their absence caps PR-AUC.
+\item \textbf{Reporting artefacts.} Rounded sizes and times, partly administrative owner and time fields, and the 2020--21 coding changes. Small remote fires may still be somewhat under-recorded, even though Section~\ref{sec:eda} shows this cannot explain the trend.
+\item \textbf{Soft types.} A silhouette of 0.17 means the RQ2 types are regimes with soft borders, and sparse cells (fewer than 30 fires), which hold 26 of the 100 largest fires, are not typed.
+\item \textbf{Live inputs differ from training.} The live feed records fewer small fires than FPA-FOD, so the recent-load feature runs lower in live mode, and live scores have not yet been checked against outcomes.
+\end{enumerate}
+
+%=====================================================================
+\section{Conclusion and Future Work}
+%=====================================================================
+Fires that start far from a fire station are much more likely to become large. The link survives adjustment, holds in every region, owner group, cause and year, and adds out-of-sample predictive value even after the model knows each place's fire history (RQ1). The places where help is far are not one problem but four, with different causes, seasons and land owners (RQ2). Combining the two, a station protects only the fires within about 5--8~km of it; placing new stations with the model is estimated to avoid about twice as many large fires as a covering rule, but 100 stations still avoid under 1\% of large fires, and many of the best sites call for detection, aviation and federal initial attack rather than a new building.
+
+Next steps, in order of value: (1) add weather and fuel (gridMET, LANDFIRE); (2) replace straight-line distance with road travel time from a published friction surface and test whether access time explains large fires better than distance; (3) estimate the distance effect causally, for example by matching fires in the same cell, season and cause at different distances, and use that estimate in the placement; (4) score the placement with an independently trained model to remove the self-scoring bias; and (5) build a separate typology for sparse cells.
+
+\begin{thebibliography}{99}
+\bibitem{short2026} K.~C. Short. \emph{Spatial wildfire occurrence data for the United States, 1992--2024 [FPA\_FOD\_20260615]}, 7th ed. USDA Forest Service Research Data Archive, Fort Collins, CO.
+\bibitem{hifld} U.S. Geological Survey / DHS Homeland Infrastructure Foundation-Level Data (HIFLD). \emph{Fire and Emergency Medical Service (EMS) Stations}. Archived on DataLumos, project 239161. \url{https://www.datalumos.org/datalumos/project/239161}
+\bibitem{church1974} R.~Church and C.~ReVelle. The maximal covering location problem. \emph{Papers of the Regional Science Association}, 32:101--118, 1974.
+\bibitem{akiba2019} T.~Akiba, S.~Sano, T.~Yanase, T.~Ohta and M.~Koyama. Optuna: A next-generation hyperparameter optimization framework. In \emph{Proceedings of KDD}, 2019.
+\bibitem{chen2016} T.~Chen and C.~Guestrin. XGBoost: A scalable tree boosting system. In \emph{Proceedings of KDD}, 2016.
+\bibitem{lundberg2017} S.~M. Lundberg and S.-I. Lee. A unified approach to interpreting model predictions. In \emph{Advances in NeurIPS}, 2017.
+\bibitem{benhur2002} A.~Ben-Hur, A.~Elisseeff and I.~Guyon. A stability based method for discovering structure in clustered data. In \emph{Pacific Symposium on Biocomputing}, 2002.
+\bibitem{agrawal1994} R.~Agrawal and R.~Srikant. Fast algorithms for mining association rules. In \emph{Proceedings of VLDB}, 1994.
+\bibitem{nemhauser1978} G.~L. Nemhauser, L.~A. Wolsey and M.~L. Fisher. An analysis of approximations for maximizing submodular set functions. \emph{Mathematical Programming}, 14:265--294, 1978.
+\end{thebibliography}
+
+\end{document}

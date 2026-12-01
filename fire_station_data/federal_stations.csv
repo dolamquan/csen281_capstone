@@ -1,0 +1,245 @@
+name,agency,kind,state,lat,lon
+Carson,BLM,engine station,NV,39.18330826894202,-119.7014049610184
+Palomino Valley,BLM,engine station,NV,39.80633633001166,-119.63140503068752
+Markleeville,USFS,engine station,CA,38.72541108428147,-119.80319358598655
+Topaz,USFS,engine station,NV,38.643095771059855,-119.52878563835472
+McDermitt,BLM,engine station,NV,41.96186418507107,-117.70932580650793
+Wells,BLM,engine station,NV,41.112258040417515,-114.94011414462145
+Elko,BLM,engine station,NV,40.862503490246304,-115.7327322088188
+Carlin,BLM,engine station,NV,40.71614556424644,-116.11224140706383
+Battle Mountain,BLM,engine station,NV,40.630576522845345,-116.95534916232918
+Winnemucca,BLM,engine station,NV,40.97677026975795,-117.71372884138087
+Austin,USFS,engine station,NV,39.50901987341019,-117.08084199741539
+Eureka,BLM,engine station,NV,39.53454595031689,-115.96950191744914
+Ely,BLM,engine station,NV,39.29722765217387,-114.83279011883887
+Caliente,BLM,engine station,NV,37.61132131025903,-114.52750716741835
+Pahrump,BLM,engine station,NV,36.15787839900464,-115.88306485569622
+Midas,BLM,engine station,NV,41.206185981844115,-116.77839819031495
+Pony Springs,BLM,engine station,NV,38.32833602026709,-114.60837013252764
+Red Rock,BLM,engine station,NV,36.13317705765838,-115.39325387191032
+Logandale,BLM,engine station,NV,36.672457915349625,-114.52567001025439
+Bridgeport,USFS,engine station,CA,38.24963209524425,-119.22040649149223
+Kyle,USFS,engine station,NV,36.26300126331978,-115.61103092628994
+Boulder City,NPS,engine station,NV,35.97642952114961,-114.83846092181777
+Ely,USFS,engine station,NV,39.25528364415994,-114.87084512133494
+Mountain City,USFS,engine station,NV,41.83321252018589,-115.96342562573076
+Spooner,USFS,engine station,NV,39.09788661448779,-119.90896000133841
+Ruby Lake,FWS,engine station,NV,40.20202809574806,-115.49269368178653
+Plymouth,BLM,hotshot crew,NV,39.07368352447739,-119.78090930151558
+Katherine's Landing,NPS,engine station,NV,35.2189352875652,-114.55849068410012
+Cottonwood Cove,NPS,engine station,NV,35.492310328396286,-114.68752038049603
+Willow Beach,NPS,engine station,NV,35.870458923604836,-114.66057500751033
+Callville Bay,NPS,engine station,NV,36.14117376001791,-114.72344453691731
+Echo Bay,NPS,engine station,NV,36.30728836093145,-114.42118261081416
+Temple Bar,NPS,engine station,NV,36.03519345821856,-114.32253186671046
+Boulder Beach,NPS,engine station,NV,36.03793776770468,-114.80076443874823
+NDF Stn 52,Nevada Division of Forestry,engine station,NV,40.880885833523855,-115.728851622437
+Eastlake,Nevada Division of Forestry,engine station,NV,39.31227906286416,-119.7898593074211
+Beartooth Ranger District-Meyers Creek Work Center,USFS,work center,MT,45.48863,-109.907637
+Mojave Work Center,USFS,work center,CA,34.443353,-117.846639
+Santa Lucia Ranger District-Pine Canyon Fire Station,USFS,fire station,CA,34.953483,-120.464857
+Augusta Interagency Hotshot Crew,USFS,hotshot crew,VA,38.113701,-79.31863
+Barlow Ranger District-Bear Springs Work Center,USFS,work center,OR,45.113749,-121.525397
+Madison Ranger District-Vigilante Work Center,USFS,work center,MT,45.409922,-112.210219
+Santa Lucia Ranger District-Arroyo Grande Helibase,USFS,helibase,CA,35.118587,-120.590725
+Pittman Work Center,USFS,work center,FL,29.018433,-81.634081
+Coeur d Alene Tanker Base,USFS,airtanker base,ID,47.776045,-116.808888
+Beckwourth Ranger District-Beckwourth Hotshots,USFS,hotshot crew,CA,40.153328,-120.351983
+Bradley Work Center,USFS,work center,SC,34.037549,-82.275742
+Mountaintop Ranger District-Converse Fire Station 17,USFS,fire station,CA,34.206686,-116.895083
+Santa Fe National Forest Hotshots,USFS,hotshot crew,NM,35.659624,-105.982944
+Santa Rosa Ranger District-Paradise Valley Guard Station,USFS,guard station,NV,41.488881,-117.534155
+Bass Lake Ranger District-Fresno Air Attack Base,USFS,airtanker base,CA,36.771166,-119.701518
+Long Barn Fire Station 12,USFS,fire station,CA,38.092573,-120.132063
+Santa Fe Helitack-Bandelier National Monument,USFS,helibase,NM,35.796776,-106.28032
+Santa Maria Air Attack Base,USFS,airtanker base,CA,34.953034,-120.435719
+Mystic Ranger District-Pactola Work Center,USFS,work center,SD,44.098311,-103.473122
+Apalachicola Work Center,USFS,work center,FL,30.288531,-85.017633
+Happy Camp Ranger District-Happy Camp Helibase,USFS,helibase,CA,41.790479,-123.386961
+Heaps Peak Helibase,USFS,helibase,CA,34.232545,-117.151353
+Poteau Ranger District-Dover Work Center,USFS,work center,AR,35.399683,-93.10945
+Santa Barbara Ranger District-San Marcos Fire Station,USFS,fire station,CA,34.511912,-119.823362
+Apache-Sitgreaves Helibase,USFS,helibase,AZ,34.13088,-109.287637
+Porterville Air Attack Base,USFS,airtanker base,CA,36.026916,-119.05348
+San Bernardino National Forest Air Tanker Base,USFS,airtanker base,CA,34.106005,-117.241528
+San Jacinto Ranger District Forest-Vista Grande Fire Station 51,USFS,fire station,CA,33.83712,-116.808829
+Santa Barbara Ranger District-Air Attack Base & Fire Office,USFS,airtanker base,CA,34.429924,-119.846251
+Angeles Crest and Clear Creek Fire Station,USFS,fire station,CA,34.217655,-118.200065
+Hat Creek Work Center-Hat Creek,USFS,work center,CA,40.803657,-121.514178
+Salt Lake Ranger District-Wasatch-Cache Work Center,USFS,work center,UT,40.758431,-111.940234
+Red River Ranger District-Red River Work Center,USFS,work center,ID,45.709176,-115.343165
+San Jacinto Ranger District-Keenwild Helibase,USFS,helibase,CA,33.816185,-116.790222
+Big Sur Fire Station 18,USFS,fire station,CA,36.073636,-121.606464
+Bradshaw Ranger District-Prescott Fire Station 50,USFS,fire station,AZ,34.659376,-112.518376
+Calcasieu Ranger District-Evangeline Work Center,USFS,work center,LA,31.210148,-92.646983
+Manzanita Lake Fire Station,USFS,fire station,CA,40.543836,-121.578221
+Upper Lake Ranger District-Paskenta Work Center,USFS,work center,CA,39.884816,-122.543306
+Wakulla Work Center,USFS,work center,FL,30.30531,-84.423565
+Canyon Lakes Ranger District-Red Feather Work Center,USFS,work center,CO,40.794144,-105.572776
+Descanso Ranger District-Japatul Fire Station,USFS,fire station,CA,32.743865,-116.674081
+Sulphur Ranger District-Nederland Work Center,USFS,work center,CO,39.972679,-105.498763
+Unaka Ranger District-Unaka Work Center,USFS,work center,TN,36.028289,-82.844815
+De Soto Ranger District-Airey Work Center,USFS,work center,MS,30.689687,-89.064836
+Descanso Ranger District-Descanso Work Center,USFS,work center,CA,32.855419,-116.623575
+Douglas Ranger District R2-WY-Thunder Basin Work Center,USFS,work center,WY,43.8547,-104.204941
+Goldfield Work Center,USFS,work center,AZ,33.555377,-111.616523
+Pikes Peak Ranger District-Westcliffe Work Center,USFS,work center,CO,38.135406,-105.454121
+Placerville Ranger District-Grizzly Flat Fire Station,USFS,fire station,CA,38.641269,-120.528384
+St. Ignace Ranger District-Raco Work Center,USFS,work center,MI,46.375176,-84.739015
+Caney Ranger District-Minden Work Center,USFS,work center,LA,32.676519,-93.316233
+Carson Interagency Hotshot Crew Base,USFS,hotshot crew,NM,36.397711,-105.551353
+Descanso Ranger District-Cameron Guard Station,USFS,guard station,CA,32.726563,-116.462581
+Trabuco Ranger District-Corona Fire Station,USFS,fire station,CA,33.87426,-117.55054
+Rincon Fire Station-Santa Barbara Ranger District,USFS,fire station,CA,34.401862,-119.491057
+Medicine Wheel Ranger District-Porcupine Work Center,USFS,work center,WY,44.501336,-108.059156
+Minnesota Interagency Fire Center-Air Attack Base,USFS,airtanker base,MN,47.82786,-91.832329
+Monterey Ranger District-Arroyo Seco Fire Station,USFS,fire station,CA,36.235695,-121.476905
+Black Hills National Forest Helibase,USFS,helibase,SD,43.731472,-103.613345
+Bozeman Ranger District-Shenango Station Work Center,USFS,work center,MT,45.458448,-111.244143
+Madison Ranger District-Lyons Work Center,USFS,work center,MT,45.343015,-111.727849
+Mammoth Ranger District-Inyo Fire Station 2,USFS,fire station,CA,37.647836,-118.964124
+South Platte Ranger District-Indian Creek Work Center,USFS,work center,CO,39.43457,-104.96332
+Bridger-Teton National Forest Helibase,USFS,helibase,WY,43.604215,-110.734667
+Mad River Ranger District-Ruth Guard Station,USFS,guard station,CA,40.247887,-123.316433
+Medford Air Tanker Base,USFS,airtanker base,OR,42.37651,-122.879995
+Mississippi Bluffs Ranger District-Murphysboro Work Center,USFS,work center,IL,37.763905,-89.351946
+Moses Lake Tanker Base,USFS,airtanker base,WA,47.193807,-119.296537
+Mystic Ranger District-Rapid City Tanker Base,USFS,airtanker base,SD,44.035473,-103.055296
+North Umpqua Ranger District-Steamboat Work Center,USFS,work center,OR,43.324765,-123.048528
+Watauga Ranger District-Unicoi Work Center,USFS,work center,TN,36.161856,-82.390552
+Placerville Ranger District-Slypark Hotshot Base,USFS,hotshot crew,CA,38.71454,-120.590727
+Western Divide Ranger District-Johnsondale Work Center,USFS,work center,CA,37.358827,-121.871723
+Feather River Ranger District-Greenville Work Center,USFS,work center,CA,40.139751,-120.941849
+Fox Air Tanker Base,USFS,airtanker base,CA,34.740002,-118.209235
+Grindstone Ranger District-Alder Springs Work Center,USFS,work center,CA,39.666333,-122.707945
+Front Country Ranger District-Banning Fire Station 35,USFS,fire station,CA,33.975879,-116.909709
+Cowlitz Valley Ranger District-Randle Work Center,USFS,work center,WA,46.537828,-121.938601
+Washakie Ranger District-Sunlight Work Center,USFS,work center,WY,44.727,-109.554973
+Bass Lake Ranger District-Jerseydale Fire Station,USFS,fire station,CA,37.544532,-119.836881
+Beaverhead Work Center,USFS,work center,NM,33.423754,-108.111233
+Bienville Ranger District-Bienville Work Center,USFS,work center,MS,32.354715,-89.473433
+Lochsa Ranger District-Kamiah Work Center,USFS,work center,ID,48.37095,-114.138427
+Seagull Guard Station,USFS,guard station,MN,47.786223,-90.327969
+Shasta Lake Ranger District-Lake Shore Fire Station,USFS,fire station,CA,40.869211,-122.389201
+Bass Lake Ranger District-Douglas Fire Station,USFS,fire station,CA,37.229368,-119.509401
+Beartooth Ranger District-Rock Creek Work Center,USFS,work center,MT,45.156875,-109.300911
+Oak Flat Fire Station,USFS,fire station,CA,34.599216,-118.723788
+North Fork Helibase,USFS,helibase,ID,43.791077,-114.422166
+Sierra Vista Ranger District-Libby Tanker Base,USFS,airtanker base,AZ,31.587012,-110.344656
+Comanche National Grassland-Carrizo Unit-Carrizo Work Center,USFS,work center,CO,37.408349,-102.614362
+McKelvie Work Center,USFS,work center,NE,41.901314,-100.297918
+Kern River Ranger District-Havilah Fire Station,USFS,fire station,CA,35.510664,-118.51898
+Bogard Work Center,USFS,work center,CA,40.568498,-122.315674
+Bozeman Ranger District-Shenango Helibase,USFS,helibase,MT,45.45585,-111.242866
+South Platte Ranger District-Buffalo Creek Work Center,USFS,work center,CO,39.389331,-105.2729
+Blue Ridge Work Center,USFS,work center,GA,34.906431,-83.894695
+Boulder Ranger District-Jeffco Air Tanker Base,USFS,airtanker base,CO,39.913717,-105.120344
+Libby Ranger District-Libby Helibase,USFS,helibase,MT,48.309512,-115.495822
+Dixie Air Tanker Base,USFS,airtanker base,UT,37.707753,-113.089387
+Boston Mountain Ranger District-Mountainburg Work Center,USFS,work center,AR,35.644754,-94.162291
+Butte-Jefferson Ranger District-Whitehall Work Center,USFS,work center,MT,45.870623,-112.109198
+Mccloud Ranger District-Ash Creek Fire Station,USFS,fire station,CA,41.253233,-122.141825
+Medicine Wheel Ranger District-Sheridan Work Center R2-WY,USFS,work center,WY,44.821199,-106.970714
+Meyers Work Center,USFS,work center,CA,38.854991,-120.016113
+Monterey Ranger District-Figueroa Fire Station,USFS,fire station,CA,34.720613,-119.960383
+Madison Ranger District-Sheridan Work Center R1-MT,USFS,work center,MT,45.452034,-112.196104
+Ogden Ranger District-Huntsville Guard Station,USFS,guard station,UT,41.262419,-111.787842
+Front Country Ranger District-Mormon Rocks Fire Station 33,USFS,fire station,CA,34.390874,-117.57622
+Ojai Ranger District-Sespe Fire Station,USFS,fire station,CA,34.40154,-118.923586
+High Sierra Ranger District-Trimmer Work Center,USFS,work center,CA,36.911038,-119.30608
+Kern River Ranger District-Democrat Work Center,USFS,work center,CA,35.593871,-118.50917
+Upper Lake Ranger District-Soda Creek Work Center,USFS,work center,CA,39.408164,-122.982181
+Almanor Ranger District-Mineral Work Center,USFS,work center,CA,40.35335,-121.577737
+Inyo National Forest Helitack Base,USFS,helibase,CA,36.806379,-118.201806
+Kern River Ranger District-Lake Isabella Work Center,USFS,work center,CA,35.638505,-118.466262
+Klamath Falls Air Tanker Base,USFS,airtanker base,OR,42.171516,-121.736666
+Palisades Ranger District-Swan Valley Work Center,USFS,work center,ID,43.449323,-111.331459
+Palomar Ranger District-Pine Hills Fire Station,USFS,fire station,CA,32.958303,-116.652401
+Pikes Peak Ranger District-Woodland Park Work Center,USFS,work center,CO,39.012938,-105.044495
+Placerville Ranger District-Kyburz Fire Station,USFS,fire station,CA,38.77463,-120.29686
+Winslow Airtanker Base,USFS,airtanker base,AZ,35.024187,-110.697357
+Palomar Ranger District-Dripping Springs Fire Station,USFS,fire station,CA,33.470661,-116.953346
+Pintler Ranger District-Deer Lodge Work Center,USFS,work center,MT,46.407718,-112.736455
+Yolla Bolla Ranger District-Coffee Creek Fire Station,USFS,fire station,CA,41.109086,-122.802109
+Yellowpine Work Center,USFS,work center,TX,31.441088,-93.841645
+Dorrington Fire Station,USFS,fire station,CA,38.165931,-120.419766
+Goosenest Ranger District-Mount Hebron Work Center,USFS,work center,CA,41.785524,-122.004557
+Bald Mountain Helibase,USFS,helibase,NC,35.766132,-82.040538
+Trabuco Ranger District-Bear Creek Fire Station,USFS,fire station,CA,33.569682,-117.265226
+Waldron Work Center,USFS,work center,AR,34.894463,-94.068602
+Camp Ole Fire Station and Laguna Recreation Center,USFS,fire station,CA,32.880295,-116.429187
+Descanso Ranger District-Glencliff Fire Station,USFS,fire station,CA,32.805162,-116.505973
+Challis Helibase,USFS,helibase,ID,45.119606,-113.881101
+Descanso Ranger District-Cottonwood Fire Station,USFS,fire station,CA,32.721934,-116.497411
+Ogden Ranger District-Tanker Base Hill Field,USFS,airtanker base,UT,41.133434,-111.971453
+Trabuco Ranger District-Temescal Fire Station,USFS,fire station,CA,33.762064,-117.484202
+Fort Jones Work Center,USFS,work center,CA,41.604963,-122.849442
+San Jacinto Ranger District-Alandale Fire Station 57,USFS,fire station,CA,33.912692,-116.876673
+Acton Work Center,USFS,work center,CA,34.494377,-118.197789
+Happy Camp Ranger District-Sawyers Bar Fire Station,USFS,fire station,CA,41.297557,-123.127388
+Salmon River & Scott River Ranger District-Scott Valley Helitack,USFS,helibase,CA,41.55646,-122.85354
+San Dimas Fire Station,USFS,fire station,CA,34.165692,-117.768833
+San Jacinto Ranger District-Cranston Fire Station 54,USFS,fire station,CA,33.747567,-116.896806
+Ashland Ranger District-Fort Howes Work Center,USFS,work center,MT,45.36054,-106.150408
+Mountaintop Ranger District-Rock Camp Fire Station 13,USFS,fire station,CA,34.270676,-117.184294
+Sierra Springs Fire Station,USFS,fire station,CA,38.710168,-120.594576
+Smokey Bear Ranger District-Capitan Work Center,USFS,work center,NM,33.545846,-105.583643
+Beckwourth Ranger District-Doyle Interagency Fire Station,USFS,fire station,CA,40.018468,-120.101356
+Edgefield Work Center,USFS,work center,SC,33.829671,-82.113247
+Mountaintop Ranger District-Cottonwood Fire Station 14,USFS,fire station,CA,34.281896,-117.351961
+Santa Ynez Helibase,USFS,helibase,CA,34.61043,-120.069687
+South Park Ranger District-Lake George Work Center,USFS,work center,CO,38.97923,-105.353575
+Stanislaus National Forest-Hot Shot Base,USFS,hotshot crew,CA,37.981623,-120.391397
+San Gabriel River Ranger District-Dalton Fire Station,USFS,fire station,CA,34.158627,-117.828468
+Dillon Ranger District-Lima Work Center,USFS,work center,MT,44.641755,-112.596326
+Oak Knoll Ranger District-Oak Knoll Work Center,USFS,work center,CA,41.835443,-122.849518
+Ojai Ranger District-Temescal Fire Station,USFS,fire station,CA,34.47353,-118.762456
+Yolla Bolla Ranger District-Hyampom Fire Station,USFS,fire station,CA,40.692002,-123.52686
+Emmett Ranger District-Garden Valley Work Center,USFS,work center,ID,44.062978,-115.921669
+Gardiner Ranger District-Cooke City Work Center,USFS,work center,MT,45.005415,-109.860643
+Mortimer Work Center,USFS,work center,NC,35.945422,-81.560681
+Pacific Ranger District-Crystal Basin Fire Station,USFS,fire station,CA,38.813899,-120.375504
+Williams Ranger District-Pitman Valley Helibase,USFS,helibase,AZ,35.267496,-112.245653
+Walla Walla Ranger District-Tollgate Guard Station,USFS,guard station,OR,45.785948,-118.07039
+Eel River Work Center,USFS,work center,CA,39.826391,-123.084437
+Ojai Ranger District-Casitas Fire Station,USFS,fire station,CA,34.4076,-119.370742
+Palomar Ranger District-Ramona Air Attack Base,USFS,airtanker base,CA,33.041029,-116.912025
+Payette National Forest Smokejumper & McCall Airtanker Bases,USFS,smokejumper base,ID,44.891041,-116.103922
+Happy Camp Lower Station Work Center,USFS,work center,CA,41.792422,-123.380836
+Porterville Work Center,USFS,work center,CA,36.074286,-119.010963
+Western Divide Ranger District-Springville Work Center,USFS,work center,CA,36.136714,-118.810859
+Francis Marion Helibase,USFS,helibase,SC,33.162028,-79.829171
+Middle Fork Ranger District-Flat Creek Work Center,USFS,work center,OR,43.748298,-122.443388
+Hume Lake Ranger District-Pinehurst Work Center,USFS,work center,CA,36.696984,-119.016783
+Kern River Ranger District-Fulton Work Center,USFS,work center,CA,35.728534,-118.71156
+Lake City Tanker Base,USFS,airtanker base,FL,30.181804,-82.590857
+Amador Ranger District-Lumberyard Fire Station,USFS,fire station,CA,38.274359,-121.016416
+Helena National Forest Tanker Base,USFS,airtanker base,MT,46.608823,-111.976199
+High Sierra Ranger District-Blue Canyon Work Center,USFS,work center,CA,37.038016,-119.291428
+Homochitto Ranger District-Bude Work Center,USFS,work center,MS,31.408833,-90.846235
+Prineville Helibase,USFS,helibase,OR,44.287941,-120.904468
+Kern River Ranger District-Kernville Helibase,USFS,helibase,CA,35.721056,-118.417383
+Kisatchie Ranger District-Vernon Work Center,USFS,work center,LA,30.600946,-92.106959
+Placerville Ranger District-Placerville Work Center,USFS,work center,CA,38.742639,-120.748569
+Western Divide Ranger District-California Hot Springs Work Center,USFS,work center,CA,35.88642,-118.647034
+Bridgeport Helitack,USFS,helibase,NV,38.998829,-119.758437
+Feather River Ranger District-Challenge Work Center,USFS,work center,CA,39.484467,-121.22298
+Front Country Ranger District-City Creek Fire Station 38,USFS,fire station,CA,34.185676,-117.181136
+Pleasant Hill Ranger District-Deer Work Center,USFS,work center,AR,35.828886,-93.208995
+Weaverville  Ranger District-Trinity Helibase,USFS,helibase,CA,40.789185,-122.796781
+Feather River Ranger District-Brush Creek Fire Station,USFS,fire station,CA,39.691245,-121.340157
+Front Country Ranger District-OakGlen Fire Station 39,USFS,fire station,CA,34.048072,-116.945517
+Choctaw Lake Work Center,USFS,work center,MS,33.276672,-89.162909
+Nemo Work Center & Boxelder Job Corps,USFS,work center,SD,44.207254,-103.564835
+Coronado National Forest-Tucson Helibase,USFS,helibase,AZ,32.068216,-110.855564
+North Cascades Smokejumper Base,USFS,smokejumper base,WA,48.42607,-120.145812
+Wasatch Helitack Helibase,USFS,helibase,UT,41.143599,-111.771801
+Columbine Ranger District West-Durango Air Tanker Base,USFS,airtanker base,CO,37.163219,-107.747209
+Mt Shasta Ranger District-Sims Guard Station,USFS,guard station,CA,41.096686,-122.305555
+North Fork Ranger District-Pierce Work Center,USFS,work center,ID,46.496963,-115.794644
+Sylamore Ranger District-Fifty Six Work Center,USFS,work center,AR,35.963949,-92.227802
+Tongue Ranger District-Burgess Work Center,USFS,work center,WY,44.769964,-107.519809
+Villanow Work Center,USFS,work center,GA,34.673534,-85.112336
+Watauga Ranger District-Watauga Work Center,USFS,work center,TN,36.302371,-82.119833
+Mormon Lake Ranger District-Mormon Lake Work Center,USFS,work center,AZ,35.154585,-111.65801
+Front Country Ranger District-Mill Creek Work Center,USFS,work center,CA,34.07936,-117.047136

@@ -1,0 +1,228 @@
+{
+  "test_metrics": {
+    "logistic regression | Milestone 2": {
+      "val PR-AUC": 0.12772464980121565,
+      "PR-AUC": 0.10643027638692179,
+      "ROC-AUC": 0.7935215535198012,
+      "F1": 0.17475634700998677,
+      "precision": 0.12446440201556233,
+      "recall": 0.2932482636084639,
+      "threshold": 0.1,
+      "Brier raw": 0.03049761714142108,
+      "Brier calibrated": 0.023600136570087558
+    },
+    "logistic regression | tuned | base + history": {
+      "val PR-AUC": 0.18862248605050455,
+      "PR-AUC": 0.13584670516003022,
+      "ROC-AUC": 0.8102092691850544,
+      "F1": 0.22583410485889654,
+      "precision": 0.19623383588582324,
+      "recall": 0.2659505734130189,
+      "threshold": 0.1696498054474708,
+      "Brier raw": 0.03188479349552094,
+      "Brier calibrated": 0.023249091947664436
+    },
+    "logistic regression | tuned | base + history + stations": {
+      "val PR-AUC": 0.20203302138440593,
+      "PR-AUC": 0.15621565657667827,
+      "ROC-AUC": 0.8313294140711915,
+      "F1": 0.24197747945761336,
+      "precision": 0.20813216217788377,
+      "recall": 0.2889678565659829,
+      "threshold": 0.15789473684210525,
+      "Brier raw": 0.030899538265337666,
+      "Brier calibrated": 0.022900626794737974
+    },
+    "random forest | Milestone 2": {
+      "val PR-AUC": 0.2267843619051241,
+      "PR-AUC": 0.17034979603354544,
+      "ROC-AUC": 0.8384269266735798,
+      "F1": 0.2417156514437052,
+      "precision": 0.20139935414424112,
+      "recall": 0.30221288967856563,
+      "threshold": 0.17087845968712395,
+      "Brier raw": 0.03035490476023054,
+      "Brier calibrated": 0.022885057090441394
+    },
+    "random forest | tuned | base + history": {
+      "val PR-AUC": 0.2266006833215931,
+      "PR-AUC": 0.17175567323684343,
+      "ROC-AUC": 0.8416108972335952,
+      "F1": 0.24329478346456693,
+      "precision": 0.1964729259811227,
+      "recall": 0.3194152802455177,
+      "threshold": 0.15671285236502625,
+      "Brier raw": 0.030357725244307434,
+      "Brier calibrated": 0.02280304119369533
+    },
+    "random forest | tuned | base + history + stations": {
+      "val PR-AUC": 0.22960365670193206,
+      "PR-AUC": 0.185072075419759,
+      "ROC-AUC": 0.855195086506602,
+      "F1": 0.2550964187327824,
+      "precision": 0.20539235015772872,
+      "recall": 0.33653690841544176,
+      "threshold": 0.15873015873015872,
+      "Brier raw": 0.029681064345095747,
+      "Brier calibrated": 0.02249195783573187
+    },
+    "LightGBM | Milestone 2": {
+      "val PR-AUC": 0.24723878607277833,
+      "PR-AUC": 0.15736572193764575,
+      "ROC-AUC": 0.8440087359573616,
+      "F1": 0.22944675303511775,
+      "precision": 0.17285264148627083,
+      "recall": 0.34114036504603457,
+      "threshold": 0.1622895622895623,
+      "Brier raw": 0.03466265428167465,
+      "Brier calibrated": 0.023448478528694756
+    },
+    "LightGBM | tuned | base + history": {
+      "val PR-AUC": 0.2529918981374757,
+      "PR-AUC": 0.18233623056940168,
+      "ROC-AUC": 0.8499873846731445,
+      "F1": 0.24919397385544287,
+      "precision": 0.19557416267942584,
+      "recall": 0.34332094976578903,
+      "threshold": 0.16176470588235295,
+      "Brier raw": 0.024516068832561123,
+      "Brier calibrated": 0.02277797480952545
+    },
+    "LightGBM | tuned | base + history + stations": {
+      "val PR-AUC": 0.2611839470968206,
+      "PR-AUC": 0.19522077822446054,
+      "ROC-AUC": 0.8624284014312307,
+      "F1": 0.2635486780931233,
+      "precision": 0.23102189781021898,
+      "recall": 0.3067355839121305,
+      "threshold": 0.1623931623931624,
+      "Brier raw": 0.030597225721769965,
+      "Brier calibrated": 0.022469169155655735
+    },
+    "XGBoost | Milestone 2": {
+      "val PR-AUC": 0.24845444915413062,
+      "PR-AUC": 0.15545634380232723,
+      "ROC-AUC": 0.8435692034374955,
+      "F1": 0.22861481849245058,
+      "precision": 0.17905668145843817,
+      "recall": 0.316104021967372,
+      "threshold": 0.15853658318519592,
+      "Brier raw": 0.03462162973698234,
+      "Brier calibrated": 0.023541297501020634
+    },
+    "XGBoost | tuned | base + history": {
+      "val PR-AUC": 0.25625140023946646,
+      "PR-AUC": 0.17919151602646113,
+      "ROC-AUC": 0.8497222375472924,
+      "F1": 0.24545297072579247,
+      "precision": 0.19100467289719625,
+      "recall": 0.34332094976578903,
+      "threshold": 0.15826772153377533,
+      "Brier raw": 0.02467193785539653,
+      "Brier calibrated": 0.02290649486148405
+    },
+    "XGBoost | tuned | base + history + stations": {
+      "val PR-AUC": 0.2672561946505251,
+      "PR-AUC": 0.1980770166122298,
+      "ROC-AUC": 0.8629216346509136,
+      "F1": 0.2604031490613375,
+      "precision": 0.20251177394034536,
+      "recall": 0.3646422225811662,
+      "threshold": 0.16119548678398132,
+      "Brier raw": 0.023956503610283657,
+      "Brier calibrated": 0.022491629417727796
+    }
+  },
+  "station_gain": {
+    "logistic regression": {
+      "PR-AUC without stations": 0.13584670516003022,
+      "PR-AUC with stations": 0.15621565657667827,
+      "gain": 0.020368951416648046,
+      "ci_low": 0.014943229178998449,
+      "ci_high": 0.025088315864589445,
+      "share of resamples > 0": 1.0
+    },
+    "random forest": {
+      "PR-AUC without stations": 0.17175567323684343,
+      "PR-AUC with stations": 0.185072075419759,
+      "gain": 0.013316402182915577,
+      "ci_low": 0.008336787661804101,
+      "ci_high": 0.01888875799018628,
+      "share of resamples > 0": 1.0
+    },
+    "LightGBM": {
+      "PR-AUC without stations": 0.18233623056940168,
+      "PR-AUC with stations": 0.19522077822446054,
+      "gain": 0.012884547655058864,
+      "ci_low": 0.00762111040564331,
+      "ci_high": 0.019470478463547304,
+      "share of resamples > 0": 1.0
+    },
+    "XGBoost": {
+      "PR-AUC without stations": 0.17919151602646113,
+      "PR-AUC with stations": 0.1980770166122298,
+      "gain": 0.018885500585768655,
+      "ci_low": 0.014599894549159501,
+      "ci_high": 0.0237599139162021,
+      "share of resamples > 0": 1.0
+    }
+  },
+  "best_params": {
+    "LightGBM | base + history": {
+      "learning_rate": 0.07144840282209441,
+      "num_leaves": 196,
+      "min_child_samples": 36,
+      "subsample": 0.9464599145236875,
+      "colsample_bytree": 0.5921163773795899,
+      "reg_lambda": 7.964991425950872,
+      "min_split_gain": 0.7425517253864136,
+      "cat_smooth": 4.21838615042092,
+      "neg_per_pos": 20
+    },
+    "LightGBM | base + history + stations": {
+      "learning_rate": 0.03133189818987919,
+      "num_leaves": 70,
+      "min_child_samples": 139,
+      "subsample": 0.6450278234354346,
+      "colsample_bytree": 0.43032402883246984,
+      "reg_lambda": 14.604006461221108,
+      "min_split_gain": 0.9971902246567173,
+      "cat_smooth": 46.90797894935112,
+      "neg_per_pos": 10
+    },
+    "XGBoost | base + history": {
+      "learning_rate": 0.10352188668374761,
+      "max_depth": 9,
+      "min_child_weight": 95.31721550370324,
+      "subsample": 0.9067095910629068,
+      "colsample_bytree": 0.8854191807933077,
+      "reg_lambda": 0.0038956551562982786,
+      "gamma": 0.9853249219396443,
+      "neg_per_pos": 20
+    },
+    "XGBoost | base + history + stations": {
+      "learning_rate": 0.02421206937127642,
+      "max_depth": 12,
+      "min_child_weight": 44.95463665882958,
+      "subsample": 0.8869860811966818,
+      "colsample_bytree": 0.5498366100251605,
+      "reg_lambda": 10.673681081646267,
+      "gamma": 2.920234953112579,
+      "neg_per_pos": 20
+    },
+    "random forest | base + history + stations": {
+      "max_features": 0.20583396441309768,
+      "min_samples_leaf": 48,
+      "max_depth": null,
+      "neg_per_pos": 10
+    }
+  },
+  "logistic_C": {
+    "base + history": 0.003,
+    "base + history + stations": 0.003
+  },
+  "final_model": [
+    "XGBoost",
+    "tuned | base + history + stations"
+  ]
+}

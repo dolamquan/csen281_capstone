@@ -4,3 +4,33 @@ wildfire_7th_edition_data/*.zip
 fire_station_data/*.zip
 fire_station_data/Data/
 .ipynb_checkpoints/
+
+# cached feature tables (rebuilt from the raw data by src/features.py)
+supervised_learning/cache/
+__pycache__/
+
+# smoke-test outputs of the optimization notebook
+results/optuna_smoke.db
+results/rq1_metrics_smoke.json
+models_smoke/
+
+# web app: prepared data (rebuilt by `python -m app.prepare`), frontend deps and build, review captures
+app/data/
+web/node_modules/
+web/dist/
+.playwright-mcp/
+.impeccable/review/
+.impeccable/ref/
+models_federal/
+models_smoke_federal/
+
+# local tooling and run logs
+.coverage
+.pytest_cache/
+.ruff_cache/
+.impeccable/
+*.log
+
+# smoke-run and aborted federal-run outputs (the final run's files are committed)
+results/*_smoke.*
+figures_federal/
