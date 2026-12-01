@@ -13,9 +13,31 @@ export interface Fire {
   name: string | null; county: string | null; unit: string | null; city: string | null; plss: string | null;
   record: string | null;
 }
+/** Weather the day before discovery (gridMET): ERC index, 100-hour fuel moisture %, VPD kPa, wind m/s. */
+export interface FireWeather {
+  date_used: string | null; erc: number | null; erc_3d: number | null; fm100: number | null;
+  vpd: number | null; vpd_3d: number | null; vs: number | null;
+}
+/** Road travel from the nearest stations: minutes, road km, road/straight-line ratio, snap distance to a road. */
+export interface FireTravel {
+  tt_min_1: number | null; road_km_1: number | null; detour_1: number | null; tt_min_3_mean: number | null;
+  snap_km: number | null; offroad: boolean | null; estimated: boolean | null; border_estimated: boolean | null;
+}
+/** LANDFIRE terrain and fuel, SILVIS wildland-urban interface. */
+export interface FireTerrain {
+  elev_m: number | null; slope_deg: number | null; rugged_m: number | null; fuel: string | null;
+  burnable_1km: number | null; canopy_pct: number | null; wui: string | null; housing_density: number | null;
+}
+export interface FireContext { weather: FireWeather | null; travel: FireTravel | null; terrain: FireTerrain | null }
+/** One registered model's score for this fire; `covers` is false when the fire is outside a pilot's scope. */
+export interface FireModelScore {
+  version: string; label: string | null; feature_set: string | null; active: boolean; covers: boolean;
+  p: number | null; p_low: number | null; p_high: number | null; flagged: boolean | null; note: string | null;
+}
 export interface FireDetail extends Fire {
   year: number; doy: number; d2: number; d3: number; stations_25km: number; cell_type: string | null;
   base_logit: number; groups: { group: string; value: number }[]; curve: { km: number; p: number }[];
+  context?: FireContext | null; models?: FireModelScore[] | null;
 }
 export interface LiveFire extends Fire {
   key: string; discovered_ms: number; discovered_local: string; out: boolean;
@@ -24,6 +46,7 @@ export interface LiveFire extends Fire {
 export interface LiveFireDetail extends LiveFire {
   d2: number; d3: number; stations_25km: number; cell_type: string | null; base_logit: number;
   groups: { group: string; value: number }[]; curve: { km: number; p: number }[]; scored_ms: number;
+  context?: FireContext | null; models?: FireModelScore[] | null;
 }
 export interface LiveStatus {
   ok: boolean | null; error: string | null; last_poll_ms: number | null; new: number; fetched: number;
@@ -78,7 +101,7 @@ export class ApiError extends Error {
 
 const cache = new Map<string, Promise<unknown>>();
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init });
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;

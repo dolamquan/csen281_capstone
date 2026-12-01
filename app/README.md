@@ -13,6 +13,9 @@ model-guided station plan, and shows the RQ2 under-served types.
 | Plan builder | Model-guided plan for 1-100 stations, in fires or acres, against the covering rule and other rules | `GET /api/plan` |
 | Under-served | The four RQ2 cell types, who owns the land, and what kind of help fits | `GET /api/areas` |
 | Model health | Test scores, calibration on 2019-2024, expected vs real by year, sources and limits | `GET /api/health` |
+| Region planner | Pick a state, county or drawn area; remove, add or plan stations; a model-guided plan for that area and budget; save scenarios; printable report for a wildfire protection plan or grant | `/api/regions/*`, `/api/scenarios/*`, `POST /api/report` |
+| Track record | Model card and limits; accuracy on resolved live fires; model versions compared on the same test fires; data freshness | `GET /api/outcomes/summary`, `/api/outcomes/export.csv`, `GET /api/models`, `GET /api/jobs/status` |
+| Fire detail (added) | Weather the day before discovery, drive time to help, terrain, fuel and homes; each model version's chance with its range | `context` and `models` in `GET /api/fires/{id}`, `/api/live/fire` |
 
 ## Run it
 
@@ -22,6 +25,7 @@ models (`models/` or `models_smoke/`) and the Part 7 results (`results/placement
 ```bash
 pip install -r requirements.txt
 python -m app.prepare                 # once: writes app/data/ (~30 MB)
+python -m app.build_regions           # once: Census state and county boundaries for the Region planner
 cd web && npm install && npm run build && cd ..
 uvicorn app.server:app --port 8000    # open http://127.0.0.1:8000
 ```
@@ -88,6 +92,33 @@ Model health compares expected and real large fires over every live fire at leas
 - Turn it off with `FFH_LIVE=0` (the Replay page keeps working; Live shows a notice).
 - If the feed is unreachable the page says so and shows what was last fetched.
 - Caveat: the feed lists mostly federally and state-reported incidents, a different mix from FPA-FOD.
+
+## New inputs, retraining and model versions
+
+The Part 6 model (`rq1-1.0.0`) is the one the app uses. Three new input groups and a retrain pipeline sit beside it
+(notebook Part 8):
+
+| Group | Module | Build |
+|---|---|---|
+| Weather and fuel moisture the day before discovery (gridMET) | `src/weather.py` | joined by the retrain; daily refresh job for live fires |
+| Road drive time to the nearest stations (OSRM, state by state) | `src/travel_time.py`, `docs/osrm.md` | `python -m src.travel_time build-states` (resumable; 8 states done) |
+| Terrain, LANDFIRE fuels, SILVIS wildland-urban interface | `src/terrain.py` | `python -m src.terrain build` (done for all fires) |
+
+`python -m src.retrain --features base,weather,travel,terrain,live ...` retrains with the notebook's split, tuning and
+calibration, adds a 5-model bootstrap ensemble for ranges, and registers the bundle in `models/registry.json`
+without activating it (`python -m src.registry list | set-active <version>`). Two pilots are registered (section 8.4).
+Fire detail and Track record show them next to the active model.
+
+## Background jobs
+
+`app/jobs.py` runs while the server is up (`FFH_JOBS=0` turns it off): a weekly check of the national station layer
+(flags our copy as stale; never rewrites data), a daily sweep that records the final size of live fires that are out,
+and a daily gridMET refresh. `GET /api/jobs/status` reports each. `python -m app.outcomes export` writes resolved live
+fires with their model inputs for retraining.
+
+## Deploy
+
+See `docs/DEPLOY.md` (Docker image, data bundle from a GitHub Release, Render or Fly.io, about 700 MB of memory).
 
 ## Tests
 

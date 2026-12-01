@@ -34,3 +34,11 @@ models_smoke_federal/
 # smoke-run and aborted federal-run outputs (the final run's files are committed)
 results/*_smoke.*
 figures_federal/
+
+# retrain smoke outputs and the deploy data bundle
+models_smoke_v2/
+build/
+
+# submission build outputs (scripts/make_submission.py)
+submission/*.zip
+demo/data/

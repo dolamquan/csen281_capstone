@@ -418,3 +418,110 @@ export function onMapClick(fn: (e: MapMouseEvent) => void): void {
 }
 export function clearHandlers(): void { detach.forEach((d) => d()); detach = []; }
 export function resize(): void { map?.resize(); }
+
+// ------------------------------------------------------------------ region planner (appended; other modes untouched)
+// The region planner draws its own sources on top of the shared map: the region outline, a polygon being drawn, and
+// the editable stations (existing, removed, planned, candidate land). Nothing here runs until ensureRegionLayers().
+
+/** A point on the region planner's station layer. `kind` picks the symbol; `key` identifies it back to the panel. */
+export interface RegionPoint { key: string; lon: number; lat: number; kind: 'station' | 'removed' | 'added' | 'candidate'; label: string }
+export const REGION_POINT_LAYER = 'region-points';
+
+export function ensureRegionLayers(): void {
+  if (!map || map.getSource('region-outline')) return;
+  const m = map;
+  for (const id of ['region-outline', 'region-draft', 'region-points']) m.addSource(id, { type: 'geojson', data: emptyFC() });
+  m.addLayer({ id: 'region-outline-casing', type: 'line', source: 'region-outline',
+    paint: { 'line-color': '#ffffff', 'line-width': 5, 'line-opacity': 0.85 } });
+  m.addLayer({ id: 'region-outline', type: 'line', source: 'region-outline',
+    paint: { 'line-color': INK, 'line-width': 2, 'line-dasharray': [4, 2] } });
+  m.addLayer({ id: 'region-draft-line', type: 'line', source: 'region-draft', filter: ['==', ['geometry-type'], 'LineString'],
+    paint: { 'line-color': INK, 'line-width': 2, 'line-dasharray': [2, 1.5] } });
+  m.addLayer({ id: 'region-draft-dots', type: 'circle', source: 'region-draft', filter: ['==', ['geometry-type'], 'Point'],
+    paint: { 'circle-radius': 4.5, 'circle-color': '#ffffff', 'circle-stroke-color': INK, 'circle-stroke-width': 2 } });
+  m.addLayer({ id: 'region-points', type: 'circle', source: 'region-points', paint: {
+    // zoom must be the outermost expression (MapLibre rejects a zoom interpolation nested inside `match`, which
+    // stopped this layer, and so station clicks, from existing); the kind picks the size at each zoom stop
+    'circle-radius': ['interpolate', ['linear'], ['zoom'],
+      5, ['match', ['get', 'kind'], 'added', 6, 'candidate', 5.5, 'removed', 4.5, 4],
+      9, ['match', ['get', 'kind'], 'added', 8, 'candidate', 7.5, 'removed', 6.5, 6.5]],
+    'circle-color': ['match', ['get', 'kind'], 'added', COURSE, 'candidate', '#ffffff', 'removed', '#c9c2b3', INK],
+    'circle-stroke-color': ['match', ['get', 'kind'], 'candidate', UNREACHED, 'removed', '#6b6358', '#ffffff'],
+    'circle-stroke-width': ['match', ['get', 'kind'], 'candidate', 2.5, 'added', 2, 1.2] } });
+  m.addLayer({ id: 'region-removed-x', type: 'symbol', source: 'region-points', filter: ['==', ['get', 'kind'], 'removed'],
+    layout: { 'text-field': '×', 'text-font': ['Noto Sans Bold'], 'text-size': 16, 'text-allow-overlap': true,
+      'text-ignore-placement': true }, paint: { 'text-color': '#4f483f' } });
+  m.addLayer({ id: 'region-labels', type: 'symbol', source: 'region-points',
+    filter: ['in', ['get', 'kind'], ['literal', ['added', 'candidate']]],
+    layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11.5,
+      'text-anchor': 'left', 'text-offset': [0.9, 0], 'text-optional': true },
+    paint: { 'text-color': INK, 'text-halo-color': '#ffffff', 'text-halo-width': 2 } });
+}
+
+function regionSource(id: string): GeoJSONSource | null {
+  return (map?.getSource(id) as GeoJSONSource | undefined) ?? null;
+}
+
+/** Outline the chosen region (null clears it). */
+export function setRegionOutline(geometry: GeoJSON.Geometry | null): void {
+  regionSource('region-outline')?.setData(geometry
+    ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry }] } : emptyFC());
+}
+
+/** The polygon being drawn: its vertices and the open (or closed) ring through them. */
+export function setRegionDraft(points: [number, number][], closed = false): void {
+  const line = closed && points.length > 2 ? [...points, points[0]] : points;
+  const features: GeoJSON.Feature[] = points.map((c) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: c } }));
+  if (line.length > 1) features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } });
+  regionSource('region-draft')?.setData({ type: 'FeatureCollection', features });
+}
+
+export function setRegionPoints(points: RegionPoint[]): void {
+  regionSource('region-points')?.setData({ type: 'FeatureCollection', features: points.map((p) => ({
+    type: 'Feature', properties: { key: p.key, kind: p.kind, label: p.label },
+    geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
+}
+
+/** The region-planner point under a screen position, if any. */
+export function regionPointAt(point: { x: number; y: number }): { key: string; kind: RegionPoint['kind'] } | null {
+  if (!map?.getLayer(REGION_POINT_LAYER)) return null;
+  const hit = map.queryRenderedFeatures([[point.x - 8, point.y - 8], [point.x + 8, point.y + 8]],
+    { layers: [REGION_POINT_LAYER] })[0];
+  const props = hit?.properties as { key?: string; kind?: RegionPoint['kind'] } | undefined;
+  return props?.key && props.kind ? { key: props.key, kind: props.kind } : null;
+}
+
+/** Empty every region-planner source (the layers stay, drawing nothing) and give double-click zoom back. */
+export function clearRegionLayers(): void {
+  setRegionOutline(null);
+  setRegionDraft([]);
+  setRegionPoints([]);
+  map?.doubleClickZoom.enable();
+}
+
+export function fitBbox(bbox: [number, number, number, number]): void {
+  map?.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 40, maxZoom: 10, duration: 700 });
+}
+
+/** Double-click on the map; double-click zoom is off while a handler is attached. Detached by clearHandlers(). */
+export function onMapDblClick(fn: (e: MapMouseEvent) => void): void {
+  if (!map) return;
+  const m = map;
+  m.doubleClickZoom.disable();
+  m.on('dblclick', fn);
+  detach.push(() => { m.off('dblclick', fn); m.doubleClickZoom.enable(); });
+}
+
+/** Bounding box [w, s, e, n] of any GeoJSON geometry. */
+export function geometryBbox(geometry: GeoJSON.Geometry): [number, number, number, number] | null {
+  const b = [Infinity, Infinity, -Infinity, -Infinity];
+  const walk = (c: unknown): void => {
+    if (Array.isArray(c) && typeof c[0] === 'number') {
+      const [x, y] = c as number[];
+      b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y);
+    } else if (Array.isArray(c)) c.forEach(walk);
+  };
+  if (geometry.type === 'GeometryCollection') geometry.geometries.forEach((g) => { if (g.type !== 'GeometryCollection') walk(g.coordinates); });
+  else walk(geometry.coordinates);
+  return Number.isFinite(b[0]) ? [b[0], b[1], b[2], b[3]] : null;
+}

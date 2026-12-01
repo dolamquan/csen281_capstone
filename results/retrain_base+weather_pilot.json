@@ -1,0 +1,137 @@
+{
+  "feature_set": "base+weather_pilot",
+  "features": [
+    "LATITUDE",
+    "LONGITUDE",
+    "STATE",
+    "OWNER",
+    "DOY_SIN",
+    "DOY_COS",
+    "WEEKDAY",
+    "DISC_HOUR",
+    "HOUR_MISSING",
+    "LOG1P_PRIOR_FIRE_RATE",
+    "PRIOR_LARGE_RATE",
+    "LOG1P_RECENT_7D_25KM",
+    "LOG1P_RECENT_7D_100KM",
+    "LOG2_D1",
+    "LOG2_D2",
+    "LOG2_D3",
+    "LOG1P_STATIONS_25KM",
+    "wx_erc",
+    "wx_erc_3d",
+    "wx_fm100",
+    "wx_vpd",
+    "wx_vpd_3d",
+    "wx_vs"
+  ],
+  "bundle": "models_v2/rq1_base+weather_pilot.joblib",
+  "rows": {
+    "train": 373600,
+    "calibration": 164763,
+    "test": 488613,
+    "live": 0
+  },
+  "sample": null,
+  "study": "XGBoost | retrain | weather | pilot",
+  "storage": "optuna_rq1.db",
+  "trials": 10,
+  "best_cv_pr_auc": 0.19392833964334866,
+  "best_params": {
+    "learning_rate": 0.02421206937127642,
+    "max_depth": 12,
+    "min_child_weight": 44.95463665882958,
+    "subsample": 0.8869860811966818,
+    "colsample_bytree": 0.5498366100251605,
+    "reg_lambda": 10.673681081646267,
+    "gamma": 2.920234953112579,
+    "neg_per_pos": 20
+  },
+  "n_trees": 224,
+  "data_hash": "49f95612d869df105c7e9ed9bdaa407682cd536d9953dca937c3aeb2d1a82518",
+  "test_metrics": {
+    "retrained": {
+      "val PR-AUC": 0.2621191954377958,
+      "PR-AUC": 0.20323921963091351,
+      "ROC-AUC": 0.8711509018414869,
+      "F1": 0.27744139634001963,
+      "precision": 0.2386939060590187,
+      "recall": 0.3312065902115975,
+      "threshold": 0.1671469807624817,
+      "Brier raw": 0.023117491257946522,
+      "Brier calibrated": 0.02227020108963138
+    },
+    "current model, same test rows": {
+      "val PR-AUC (calibrated)": 0.26059033583836433,
+      "PR-AUC": 0.1980770166122298,
+      "ROC-AUC": 0.8629216346509136,
+      "F1": 0.2604031490613375,
+      "precision": 0.20251177394034536,
+      "recall": 0.3646422225811662,
+      "threshold": 0.16119548678398132,
+      "Brier calibrated": 0.022491629417727796
+    },
+    "current model, reported (rq1_metrics.json)": {
+      "val PR-AUC": 0.2672561946505251,
+      "PR-AUC": 0.1980770166122298,
+      "ROC-AUC": 0.8629216346509136,
+      "F1": 0.2604031490613375,
+      "precision": 0.20251177394034536,
+      "recall": 0.3646422225811662,
+      "threshold": 0.16119548678398132,
+      "Brier raw": 0.023956503610283657,
+      "Brier calibrated": 0.022491629417727796
+    }
+  },
+  "delta_pr_auc_vs_current_same_rows": 0.005162203018683725,
+  "group_importance": {
+    "mean_abs_shap": {
+      "base controls": 0.8475556905209428,
+      "history": 0.9066334403517449,
+      "stations": 0.5231928000254887,
+      "weather": 0.37176836824470527
+    },
+    "share": {
+      "base controls": 0.3199349205649694,
+      "history": 0.34223556158557,
+      "stations": 0.19749457031364545,
+      "weather": 0.14033494753581513
+    },
+    "per_feature": {
+      "LATITUDE": 0.07771612991543807,
+      "LONGITUDE": 0.07947914822369931,
+      "STATE": 0.224543130545599,
+      "OWNER": 0.18678678654599642,
+      "DOY_SIN": 0.05918990859489968,
+      "DOY_COS": 0.08389915379628801,
+      "WEEKDAY": 0.00630012338122624,
+      "DISC_HOUR": 0.11189104646880824,
+      "HOUR_MISSING": 0.017750263048987837,
+      "LOG1P_PRIOR_FIRE_RATE": 0.09853404959396794,
+      "PRIOR_LARGE_RATE": 0.743012974087567,
+      "LOG1P_RECENT_7D_25KM": 0.020302226168292872,
+      "LOG1P_RECENT_7D_100KM": 0.04478419050191706,
+      "LOG2_D1": 0.31737558255965853,
+      "LOG2_D2": 0.12476939481853223,
+      "LOG2_D3": 0.06165264551421642,
+      "LOG1P_STATIONS_25KM": 0.019395177133081597,
+      "wx_erc": 0.13252155766614016,
+      "wx_erc_3d": 0.07095611075127926,
+      "wx_fm100": 0.03190421057678459,
+      "wx_vpd": 0.0776800565823156,
+      "wx_vpd_3d": 0.029618198242068502,
+      "wx_vs": 0.029088234426117198
+    }
+  },
+  "uncertainty": {
+    "members": 5,
+    "percentiles": [
+      10,
+      90
+    ],
+    "mean_band_width_test": 0.011891155365607883,
+    "median_band_width_test": 0.0037675694096833464
+  },
+  "seconds": 367.5,
+  "registered_version": "rq1-2.0.0+weather"
+}

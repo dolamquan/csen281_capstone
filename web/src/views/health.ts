@@ -34,7 +34,7 @@ export const healthView: View = {
         </header>
         <section class="sheet">
           <h2>Test scores</h2>
-          <p class="sub">On held-out fires. Large fires are rare, so precision–recall matters more than accuracy.</p>
+          <p class="sub">On held-out fires. Large fires are rare, so precision–recall matters more than accuracy. Newer pilot models with weather, road travel time and terrain are compared in <a href="#/track?s=models">Track record, model versions</a>.</p>
           <div class="metrics">
             <div class="metric"><div class="metric-n">${m['ROC-AUC']?.toFixed(2) ?? '–'}</div><div class="metric-l">ROC-AUC: ranks a large fire above a small one</div></div>
             <div class="metric"><div class="metric-n">${m['PR-AUC']?.toFixed(2) ?? '–'}</div><div class="metric-l">PR-AUC, against a base rate of ${pct(h.calibration.base_rate, 1)}</div></div>

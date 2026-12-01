@@ -1,0 +1,21 @@
+# Runtime-only dependencies of the served app (app.server and everything it imports), pinned to requirements.txt.
+# Not needed to serve: jupyterlab, seaborn, optuna, lightgbm (training/notebook only).
+# matplotlib IS needed: app/regions.py (imported by the server) uses matplotlib.path for point-in-polygon.
+# xgboost-cpu is the CPU-only build of xgboost 3.2.0 (same `xgboost` module, loads the same pickles) without the
+# ~300 MB nvidia-nccl dependency the default Linux wheel pulls in.
+numpy==2.2.1
+pandas==2.2.3
+pyarrow==25.0.0
+scipy==1.15.1
+matplotlib==3.10.1
+scikit-learn==1.6.1
+xgboost-cpu==3.2.0
+joblib==1.4.2
+fastapi==0.121.2
+uvicorn==0.38.0
+httpx==0.28.1
+tzdata>=2024.2
+# weather job (src.weather) for live scoring once a weather model is active
+requests==2.33.1
+xarray==2026.9.0
+h5netcdf==1.8.3

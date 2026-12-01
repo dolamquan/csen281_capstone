@@ -6,6 +6,7 @@ import {
   coords, dayLabel, dms, esc, googleLink, hourLabel, icon, km, loading, num, osmLink, pct, placeLine, TYPE_COLOURS,
 } from '../lib/ui';
 import type { View, ViewContext } from '../main';
+import { conditionsSection, modelScoresSection } from './context';
 
 const GROUP_NOTE: Record<string, string> = {
   'Station access': 'distances to the 3 nearest stations, stations within 25 km',
@@ -101,6 +102,8 @@ export const fireView: View = {
         ${curve(d)}
         <p class="note">A new station 5 km away would put this fire at ${pct(at5.p, 1)}; the lowest on the curve is ${pct(best.p, 1)} at ${best.km} km. This is what the model learned from similar fires, not proof a station would have stopped this one.</p>
       </section>
+      ${conditionsSection(d.context)}
+      ${modelScoresSection(d.models)}
       <section class="ps">
         <h2>Where it started</h2>
         <table class="cd loc"><tbody>

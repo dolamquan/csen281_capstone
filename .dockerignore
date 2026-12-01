@@ -1,0 +1,31 @@
+# Build context = repo root, as an allowlist: ignore everything, then re-include only what the image needs
+# (web sources for the frontend stage; app/, src/, models/, results/ and the deploy scripts for the runtime).
+*
+
+!web/package.json
+!web/package-lock.json
+!web/index.html
+!web/tsconfig.json
+!web/vite.config.ts
+!web/src
+!web/public
+
+!app
+!src
+!models
+!results
+!scripts/fetch_data.py
+!docker/requirements-runtime.txt
+!docker/entrypoint.sh
+
+# prepared data comes from the data bundle at start-up, never from the image
+app/data
+
+# never needed at runtime
+**/__pycache__
+**/*.pyc
+models/rq1_final_without_stations.joblib
+results/*.db
+results/*.log
+results/*.csv
+results/*_smoke.*

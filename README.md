@@ -81,7 +81,7 @@ All test numbers are on the **held-out 2019-2024 fires** (488,613 fires, 2.5% la
 |---|---|---|---|---|
 | Logistic regression | 0.136 | 0.156 | +0.020 | 0.831 |
 | Random forest | 0.172 | 0.185 | +0.013 | 0.855 |
-| LightGBM | 0.182 | 0.195 | +0.013 | 0.862 |
+| LightGBM | 0.183 | 0.195 | +0.011 | 0.862 |
 | **XGBoost (final model)** | 0.179 | **0.198** | **+0.019** [0.015, 0.024] | **0.863** |
 
 - Random guessing scores PR-AUC 0.025, so the final model is 7.8 times better.
@@ -412,8 +412,8 @@ sets"). Its outputs end in `_federal`, so the main run is untouched.
   expected more large fires than happened in every test year.
 - **Placement scope.** Cost, staffing, land ownership and zoning are not modelled, and the plan is scored with the
   same model that chose it. Section 7.5 shows that the ranking survives halving the effect.
-- **Saved notebook outputs.** The Part 6-7 outputs saved in `capstone_final.ipynb` come from a quick smoke run. The
-  final numbers are in `optimization/optimization.ipynb`, `optimization/part7_full.ipynb` and `results/`.
+- **Saved notebook outputs.** `capstone_final.ipynb` is saved after a full Restart & Run All with no errors. Refitting
+  LightGBM is not bit-for-bit reproducible across runs, so its tuned scores can differ in the third decimal.
 
 ---
 

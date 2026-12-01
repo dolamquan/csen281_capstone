@@ -1,0 +1,34 @@
+# Render Blueprint (option A). New > Blueprint in the Render dashboard, point it at this repo. See docs/DEPLOY.md.
+# Persistent disks need a paid instance (Starter or above); on the free plan remove `disk:`, and the data bundle is
+# re-downloaded and live history lost on every restart/spin-down.
+services:
+  - type: web
+    name: far-from-help
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: standard           # 2 GB RAM: the server measured ~690 MB resident, so Starter (512 MB) runs out
+    region: oregon
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /api/healthz
+    numInstances: 1              # one instance: the live poller and SQLite files live on one disk
+    disk:
+      name: ffh-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: FFH_DATA_DIR
+        value: /data
+      - key: FFH_LIVE              # 0 turns off NIFC polling (replay still works)
+        value: "1"
+      - key: FFH_JOBS              # background jobs (if enabled by the jobs feature)
+        value: "1"
+      - key: DATA_URL              # GitHub Release asset URL of app-data-<ver>.tar.gz
+        sync: false
+      - key: DATA_SHA256           # pin: the hash printed by scripts/package_data.py
+        sync: false
+      - key: OSRM_URL              # optional road routing server; default is the public OSRM demo
+        sync: false
+      - key: CAPSTONE_STATIONS
+        value: hifld

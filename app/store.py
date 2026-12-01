@@ -15,6 +15,7 @@ import pandas as pd
 from src.clustering import grid_index
 from src.placement import insert_station
 from src.serving import align_categories, load_bundle, predict_bundle
+from src.registry import load_active
 from src.station_set import read_marker, resolve_model_dir, resolve_results
 from src.webdata import Pairs, cell_bounds, evaluate_sites, first_reach, group_contributions, nearest_candidate
 
@@ -86,6 +87,7 @@ class Store:
     threshold: float
     points: dict = field(default_factory=dict)     # refined station points by site (app/siting.py)
     federal: list = field(default_factory=list)    # [lon, lat, name, agency, kind] wildland stations (map only)
+    context_data: object = None                    # app.context.FireContext: weather/travel/terrain + pilot scores
     _cand: pd.DataFrame = field(init=False, repr=False)
     _pairs: Pairs = field(init=False, repr=False)
     _cell_pos: dict = field(init=False, repr=False)
@@ -114,7 +116,10 @@ class Store:
         data = root / 'app' / 'data'
         stations_set = read_marker(data)                     # the set app/data was prepared with, not $CAPSTONE_STATIONS
         model_dir = resolve_model_dir(root, stations_set)
-        bundle = load_bundle(model_dir / 'rq1_final.joblib')
+        if stations_set == 'hifld':                          # the active registry model (rq1-1.0.0 by default)
+            bundle, _ = load_active(root)
+        else:
+            bundle = load_bundle(model_dir / 'rq1_final.joblib')
         placement_file = resolve_results(root, 'placement', 'json', stations_set)
         booster = bundle['model'].get_booster()
 
@@ -134,14 +139,17 @@ class Store:
         meta = dict(bundle.get('metadata', {}))
         meta['source'] = model_dir.name
         meta['stations'] = stations_set
-        return cls(fires=pd.read_parquet(data / 'fires.parquet'), days=read('days.json'), cells=read('cells.json'),
+        fires = pd.read_parquet(data / 'fires.parquet')
+        from app.context import FireContext
+        return cls(fires=fires, days=read('days.json'), cells=read('cells.json'),
                    stations=read('stations.json'), calibration=read('calibration.json'),
                    placement=json.loads(placement_file.read_text()),
                    rq2=joblib.load(model_dir / 'rq2_cell_types.joblib'), meta_model=meta,
                    predict=predict, contribs=contribs,
                    features=list(bundle['features']), threshold=float(bundle['threshold']),
                    points=read('sites.json') if (data / 'sites.json').is_file() else {},
-                   federal=read('federal.json') if (data / 'federal.json').is_file() else [])
+                   federal=read('federal.json') if (data / 'federal.json').is_file() else [],
+                   context_data=FireContext.load(data, fires))
 
     # ---------------------------------------------------------------- overview
     def meta(self) -> dict:
@@ -225,7 +233,21 @@ class Store:
             return None
         row = self.fires.iloc[[fire_id]]
         r = next(row.itertuples())
-        return {**self._fire_summary(fire_id, r), 'year': int(r.FIRE_YEAR), 'doy': int(r.DOY), **self.explain(row)}
+        return {**self._fire_summary(fire_id, r), 'year': int(r.FIRE_YEAR), 'doy': int(r.DOY), **self.explain(row),
+                **self.fire_extras(fire_id, r)}
+
+    def active_model_spec(self) -> dict:
+        from app.context import active_spec
+        return active_spec(self.meta_model.get('registry_version') or self.meta_model.get('version'), self.threshold)
+
+    def fire_extras(self, fire_id: int, r) -> dict:
+        """`context` (weather, travel, terrain) and `models` (active first, then pilots) for one replay fire."""
+        from app.context import no_context
+        active = self.active_model_spec()
+        if self.context_data is None:
+            return no_context(active, float(r.P))
+        return self.context_data.extras(fire_id, state=str(r.STATE), year=int(r.FIRE_YEAR), doy=int(r.DOY),
+                                        active=active, p=float(r.P))
 
     # ---------------------------------------------------------------- sites and plans
     def _point(self, s: int) -> dict | None:

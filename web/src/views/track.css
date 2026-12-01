@@ -1,0 +1,15 @@
+/* Track record page: small additions on top of .doc / .sheet / .metrics from styles.css. */
+.track-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 24px; margin: 0; }
+.track-card div { padding: 10px 0; border-top: 1px solid var(--rule); }
+.track-card dt { font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); }
+.track-card dd { margin: 2px 0 0; font-size: 14px; color: var(--ink); }
+.track-inputs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.track-inputs code { font-size: 12px; background: var(--course-wash); color: var(--course-ink); padding: 2px 6px; border-radius: 3px; }
+.track-note { margin-top: 12px; font-size: 13px; color: var(--ink-2); max-width: 70ch; }
+.track-empty { padding: 14px 16px; border-left: 3px solid var(--course); background: var(--course-wash); color: var(--ink-2); font-size: 14px; }
+.track-job-ok { color: var(--course); font-weight: 600; }
+.track-job-bad { color: var(--warn); font-weight: 600; }
+.track-job-skip { color: var(--ink-3); font-weight: 600; }
+.track-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
+.track-actions a.btn { text-decoration: none; }
+@media (max-width: 640px) { .track-card { grid-template-columns: 1fr; } }

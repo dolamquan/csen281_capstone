@@ -1,0 +1,54 @@
+/* Conditions when reported, per-fire model versions, and the Track record model comparison. Built on styles.css tokens. */
+.ctx-h { font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); margin: 16px 0 4px; }
+.ps h2 + .ctx-h { margin-top: 4px; }
+.ctx-cd { table-layout: fixed; }
+.ctx-cd tbody tr { cursor: default; }
+.ctx-cd td:first-child { width: 55%; }
+.ctx-cd td.ctx-v { text-align: right; vertical-align: top; font-weight: 600; overflow-wrap: anywhere; }
+.ctx-cd td.ctx-v .ctx-hint { font-weight: 400; }
+.ctx-cd td { vertical-align: top; }
+.ctx-cd tbody tr:hover { background: transparent; }
+.ctx-cd td:first-child { color: var(--ink-2); }
+.ctx-hint { font-size: 12px; color: var(--ink-3); line-height: 1.3; margin-top: 1px; }
+.ctx-none { font-size: 13px; color: var(--ink-3); }
+.ctx-flags { list-style: none; margin: 8px 0 0; padding: 0; }
+.ctx-flags li { font-size: 13px; color: var(--warn); padding: 3px 0 3px 12px; border-left: 2px solid var(--warn); margin-top: 4px; }
+
+/* One row per model on the fire panel. */
+.mv-list { list-style: none; margin: 0; padding: 0; }
+.mv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.mv:first-child { border-top: 1.5px solid var(--ink); }
+.mv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-width: 0; }
+.mv-name { font-weight: 700; font-size: 14px; }
+.mv-ver { font-size: 12px; color: var(--ink-3); }
+.mv-p { font-family: var(--display); font-weight: 800; font-size: 20px; text-align: right; white-space: nowrap; }
+.mv.is-active .mv-p { color: var(--course-ink); }
+.mv-note { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-3); }
+.mv.is-out .mv-name, .mv.is-out .mv-p { color: var(--ink-3); }
+.mv.is-out .mv-name { font-weight: 600; }
+.mv-tag { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--course-ink); background: var(--course-wash); padding: 1px 6px; border-radius: 3px; }
+.mv-flag { display: block; font-family: var(--text); font-size: 11px; font-weight: 600; color: var(--warn); }
+.mv-range { white-space: nowrap; }
+
+/* Track record comparison. */
+.mv-summary { font-size: 15px; color: var(--ink); max-width: 75ch; margin-bottom: 14px; }
+.mv-scroll { overflow-x: auto; }
+.mv-table td { vertical-align: top; }
+.mv-table .mv-row-active td { background: var(--course-wash); }
+.mv-table .mv-row-active td:first-child { box-shadow: inset 3px 0 0 var(--course); padding-left: 8px; }
+.mv-table .mv-row-base td { color: var(--ink-3); font-size: 13px; padding-top: 4px; }
+.mv-table tr:has(+ .mv-row-base) td { border-bottom: 0; }
+.mv-delta { font-size: 12px; color: var(--ink-3); }
+.mv-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; margin-top: 18px; }
+.mv-card { border-top: 1.5px solid var(--ink); padding: 12px 0 8px; }
+.mv-card h3 { font-family: var(--display); font-weight: 700; font-size: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.mv-bar { display: flex; height: 14px; border-radius: 2px; overflow: hidden; background: var(--rule); }
+.mv-bar i { display: block; height: 100%; }
+.mv-bar i + i { box-shadow: inset 1px 0 0 #fff; }
+.mv-legend { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; color: var(--ink-2); }
+.mv-sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.mv-top { margin: 0; padding: 0; list-style: none; }
+.mv-top li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+.mv-top code { font-size: 12px; color: var(--course-ink); overflow-wrap: anywhere; }
+.mv-notes { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); }
+.mv-notes li { margin-top: 4px; }

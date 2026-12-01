@@ -9,21 +9,25 @@ import { firesView } from './views/fires';
 import { healthView } from './views/health';
 import { liveView } from './views/live';
 import { planView } from './views/plan';
+import { regionView } from './views/region';
+import { trackView } from './views/track';
 import { whatifView } from './views/whatif';
 
 export interface ViewContext { panel: HTMLElement; mapWrap: HTMLElement; meta: Meta; params: URLSearchParams; arg?: string }
 export interface View { mode: MapMode | null; title: string; render(ctx: ViewContext): Promise<void> | void; dispose?(): void }
 
 const ROUTES: Record<string, View> = {
-  fires: firesView, live: liveView, fire: fireView, whatif: whatifView, plan: planView, areas: areasView, health: healthView,
+  fires: firesView, live: liveView, fire: fireView, whatif: whatifView, plan: planView, region: regionView, areas: areasView, health: healthView, track: trackView,
 };
 const NAV = [
   { route: 'fires', label: 'Fires', key: 'fires' },
   { route: 'fire', label: 'Fire detail', key: 'fire' },
   { route: 'whatif', label: 'What-if', key: 'whatif' },
   { route: 'plan', label: 'Plan builder', key: 'plan' },
+  { route: 'region', label: 'Region planner', key: 'map' },
   { route: 'areas', label: 'Under-served', key: 'areas' },
   { route: 'health', label: 'Model health', key: 'health' },
+  { route: 'track', label: 'Track record', key: 'health' },
 ];
 
 const app = document.getElementById('app')!;

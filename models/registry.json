@@ -1,0 +1,63 @@
+{
+  "active": "rq1-1.0.0",
+  "models": [
+    {
+      "version": "rq1-1.0.0",
+      "path": "models/rq1_final.joblib",
+      "feature_set": "base",
+      "metrics": {
+        "val PR-AUC": 0.2672561946505251,
+        "PR-AUC": 0.1980770166122298,
+        "ROC-AUC": 0.8629216346509136,
+        "F1": 0.2604031490613375,
+        "precision": 0.20251177394034536,
+        "recall": 0.3646422225811662,
+        "threshold": 0.16119548678398132,
+        "Brier raw": 0.023956503610283657,
+        "Brier calibrated": 0.022491629417727796
+      },
+      "train_years": "1992-2016",
+      "data_hash": "59d953eed5c41800a59a2e6baa03668cfb3d3e3d7916797490f2bf8e13710266",
+      "registered": "2026-11-30T07:14:54+00:00",
+      "notes": "capstone_final.ipynb: XGBoost | tuned | base + history + stations"
+    },
+    {
+      "version": "rq1-2.0.0+weather",
+      "path": "models_v2/rq1_base+weather_pilot.joblib",
+      "feature_set": "base,weather",
+      "metrics": {
+        "val PR-AUC": 0.2621191954377958,
+        "PR-AUC": 0.20323921963091351,
+        "ROC-AUC": 0.8711509018414869,
+        "F1": 0.27744139634001963,
+        "precision": 0.2386939060590187,
+        "recall": 0.3312065902115975,
+        "threshold": 0.1671469807624817,
+        "Brier raw": 0.023117491257946522,
+        "Brier calibrated": 0.02227020108963138
+      },
+      "train_years": "2012-2016",
+      "data_hash": "49f95612d869df105c7e9ed9bdaa407682cd536d9953dca937c3aeb2d1a82518",
+      "registered": "2026-11-30T10:07:54+00:00"
+    },
+    {
+      "version": "rq1-2.1.0+weather.travel.terrain.live",
+      "path": "models_v2/rq1_base+weather+travel+terrain+live_pilot8.joblib",
+      "feature_set": "base,weather,travel,terrain,live",
+      "metrics": {
+        "val PR-AUC": 0.2169475254626405,
+        "PR-AUC": 0.1578529047475802,
+        "ROC-AUC": 0.8335036547692508,
+        "F1": 0.23572249904177847,
+        "precision": 0.1754636233951498,
+        "recall": 0.35901926444833626,
+        "threshold": 0.16239316761493683,
+        "Brier raw": 0.027528839542031145,
+        "Brier calibrated": 0.027385649584412555
+      },
+      "train_years": "2012-2016 + live",
+      "data_hash": "d67e989a88829226e814410ba0c7300b925551f821443490b91fbd8c95856c71",
+      "registered": "2026-11-30T10:09:41+00:00"
+    }
+  ]
+}

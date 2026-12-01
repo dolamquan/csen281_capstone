@@ -136,6 +136,16 @@ def main() -> None:
     write_marker(DATA)          # the server loads the models and placement of this set, whatever its environment
     log.info('stations: %s; cells: %s; days: %s', f'{len(stations):,}', f"{len(placement['cells']):,}",
              f"{fires.groupby(['FIRE_YEAR', 'DOY']).ngroups:,}")
+    write_context()
+
+
+def write_context() -> None:
+    """Per-fire weather / travel / terrain and pilot scores (app/context.py). Optional: the app serves without it."""
+    from app.context import build
+    try:
+        log.info('fire context: %s', build(ROOT, DATA))
+    except (OSError, RuntimeError, ValueError, KeyError) as err:
+        log.warning('fire context not built (%s); run python -m app.context build once the caches exist', err)
 
 
 def write_federal() -> None:

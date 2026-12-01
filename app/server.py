@@ -16,7 +16,12 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.jobs import start_scheduler
 from app.live import LiveService
+from app.routes_models import build_router as models_router
+from app.routes_outcomes import build_router as outcomes_router
+from app.routes_regions import build_router as regions_router
+from app.routes_report import build_router as report_router
 from app.store import Store
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +59,11 @@ def get_live() -> LiveService:
 
 
 LiveDep = Annotated[LiveService, Depends(get_live)]
+_jobs = None
+
+
+def get_jobs():
+    return _jobs
 
 
 def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI:
@@ -62,7 +72,7 @@ def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        global _live
+        global _live, _jobs
         store = get_store()     # fail at startup, not on the first request
         if live:
             try:
@@ -71,13 +81,26 @@ def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI
             except Exception:  # missing history files or storage: serve replay, report live as off
                 log.exception('live mode could not start; serving replay only')
                 _live = None
+        if serve_frontend:
+            try:
+                _jobs = start_scheduler(store, lambda: _live)
+            except Exception:  # scheduled updates are optional: keep serving without them
+                log.exception('scheduled jobs could not start')
+                _jobs = None
         yield
+        if _jobs is not None:
+            _jobs.stop()
+            _jobs = None
         if live and _live is not None:
             _live.stop()
             _live = None
 
     api = FastAPI(title='Far from Help', version='1.0', docs_url='/api/docs', openapi_url='/api/openapi.json',
                   lifespan=lifespan)
+
+    @api.get('/api/healthz', include_in_schema=False)
+    def healthz() -> dict:
+        return {'ok': True, 'live': _live is not None, 'jobs': _jobs is not None}
 
     @api.get('/api/meta')
     def meta(store: StoreDep) -> dict:
@@ -159,6 +182,11 @@ def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI
     @api.post('/api/live/refresh')
     def live_refresh(svc: LiveDep) -> dict:
         return svc.refresh()
+
+    api.include_router(regions_router(get_store))
+    api.include_router(outcomes_router(get_store, get_live, get_jobs))
+    api.include_router(report_router())
+    api.include_router(models_router(get_store, get_live))
 
     if serve_frontend and (DIST / 'assets').is_dir():
         api.mount('/assets', StaticFiles(directory=DIST / 'assets'), name='assets')

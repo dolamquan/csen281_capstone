@@ -3,6 +3,10 @@ RQ1 model, and keep its outcome (size, out date) up to date so the model can be 
 
 A prediction is made the first time a fire is seen and is never recomputed: later size updates are outcomes, and
 letting them leak into the inputs would make the live check meaningless. Data lives in a small SQLite file.
+
+Closing the loop: every fire stores the model version that scored it, and its final outcome is captured once it is
+declared out, has been contained for STALE_CONTAINED_DAYS, or has aged out of the feed window (no more updates can
+arrive). app/outcomes.py scores the model on those resolved fires and exports them for retraining.
 """
 import json
 import logging
@@ -37,12 +41,22 @@ POLL_SECONDS = 15 * 60
 MIN_REFRESH_SECONDS = 60
 LARGE_ACRES = 100
 DAY_MS = 86_400_000
+STALE_CONTAINED_DAYS = 30   # contained this long without being declared out: take the latest size as final
+# columns added after the first release; ALTER TABLE ADD COLUMN only, so a running older server is unaffected
+ADDED_COLUMNS = {'place': 'TEXT', 'model_version': 'TEXT', 'final_acres': 'REAL', 'large': 'INTEGER',
+                 'resolved_ms': 'INTEGER', 'resolved_reason': 'TEXT'}
 log = logging.getLogger('far_from_help.live')
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS live_fires (
     key TEXT PRIMARY KEY, name TEXT, discovered_ms INTEGER, lat REAL, lon REAL, state TEXT, owner TEXT,
     owner_raw TEXT, cause TEXT, inputs TEXT, p REAL, scored_ms INTEGER, size REAL, discovery_acres REAL,
     out_ms INTEGER, contained_ms INTEGER, percent_contained REAL, last_seen_ms INTEGER, place TEXT)"""
+
+
+def model_version_of(store: Store) -> str:
+    """The served model's version label: the registry id when the bundle has one, else its metadata version."""
+    meta = store.meta_model or {}
+    return str(meta.get('registry_version') or meta.get('version') or 'unknown')
 
 
 def fetch_wfigs(lookback_days: int) -> list[dict]:
@@ -69,8 +83,10 @@ def fetch_wfigs(lookback_days: int) -> list[dict]:
 
 class LiveService:
     def __init__(self, store: Store, db_path: Path, fetch: Callable[[int], list[dict]] = fetch_wfigs,
-                 clock: Callable[[], float] | None = None, data_dir: Path | None = None) -> None:
+                 clock: Callable[[], float] | None = None, data_dir: Path | None = None,
+                 model_version: str | None = None) -> None:
         self.store = store
+        self.model_version = model_version or model_version_of(store)
         self.fetch = fetch
         self.clock = clock or (lambda: time.time() * 1000)
         data_dir = data_dir or Path(__file__).resolve().parent / 'data'
@@ -82,15 +98,27 @@ class LiveService:
         self._db = sqlite3.connect(db_path, check_same_thread=False, timeout=30)
         self._db.row_factory = sqlite3.Row
         self._db.execute(SCHEMA)
-        columns = {row[1] for row in self._db.execute('PRAGMA table_info(live_fires)')}
-        if 'place' not in columns:      # databases created before location detail was stored
-            self._db.execute('ALTER TABLE live_fires ADD COLUMN place TEXT')
-        self._db.commit()
+        self._migrate()
         self._lock = threading.Lock()
         self._poll_lock = threading.Lock()
         self._status = {'ok': None, 'error': None, 'last_poll_ms': None, 'new': 0, 'fetched': 0}
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._data_dir = data_dir
+        self._context = None                    # app.context.LiveContext, built on the first detail request
+        self._context_lock = threading.Lock()
+
+    def _migrate(self) -> None:
+        """Add columns missing from databases created by earlier versions (additive; old rows keep NULLs)."""
+        columns = {row[1] for row in self._db.execute('PRAGMA table_info(live_fires)')}
+        for name, kind in ADDED_COLUMNS.items():
+            if name not in columns:
+                try:
+                    self._db.execute(f'ALTER TABLE live_fires ADD COLUMN {name} {kind}')
+                except sqlite3.OperationalError as err:   # another process added it first
+                    if 'duplicate column' not in str(err).lower():
+                        raise
+        self._db.commit()
 
     # ---------------------------------------------------------------- polling
     def poll(self) -> dict:
@@ -113,6 +141,7 @@ class LiveService:
                     continue
                 records[row['key']] = row
             new = self._ingest(list(records.values()), now)
+            self.resolve_outcomes(now)
         except Exception as err:  # network, feed, model or storage errors: keep what we have and say why
             log.exception('live feed poll failed')
             with self._lock:
@@ -141,12 +170,13 @@ class LiveService:
             p = np.asarray(self.store.predict(inputs))
             inserts = [(rows[i]['key'], rows[i]['name'], rows[i]['discovered_ms'], rows[i]['lat'], rows[i]['lon'],
                         rows[i]['state'], rows[i]['owner'], rows[i]['owner_raw'], rows[i]['cause'],
-                        inputs.iloc[j].to_json(), float(p[j]), now) for j, i in enumerate(fresh)]
+                        inputs.iloc[j].to_json(), float(p[j]), now, self.model_version)
+                       for j, i in enumerate(fresh)]
         with self._lock:
             try:
                 self._db.executemany(
                     'INSERT OR IGNORE INTO live_fires (key, name, discovered_ms, lat, lon, state, owner, owner_raw, '
-                    'cause, inputs, p, scored_ms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', inserts)
+                    'cause, inputs, p, scored_ms, model_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', inserts)
                 self._db.executemany(
                     'UPDATE live_fires SET name=?, size=?, discovery_acres=?, out_ms=?, contained_ms=?, '
                     'percent_contained=?, last_seen_ms=?, place=? WHERE key=?',
@@ -172,7 +202,53 @@ class LiveService:
         frame['LOG1P_STATIONS_25KM'] = np.log1p(frame['STATIONS_25KM'])
         frame['LOG1P_RECENT_7D_25KM'] = np.log1p(recent[25])
         frame['LOG1P_RECENT_7D_100KM'] = np.log1p(recent[100])
-        return frame
+        return self._with_weather(frame, lat, lon)
+
+    def _with_weather(self, frame: pd.DataFrame, lat: np.ndarray, lon: np.ndarray) -> pd.DataFrame:
+        """Add gridMET inputs (newest day = the day before discovery) only when the active model uses them."""
+        if not any(f.startswith('wx_') for f in self.store.features):
+            return frame
+        from src.weather import latest_for_points
+        wx, _day = latest_for_points(lat, lon)
+        return pd.concat([frame, wx.reset_index(drop=True)], axis=1)
+
+    # ---------------------------------------------------------------- outcomes
+    def resolve_outcomes(self, now: int | None = None) -> int:
+        """Capture the final outcome of every scored fire that can no longer change; returns how many resolved.
+
+        A fire resolves when it is declared out, has been contained for STALE_CONTAINED_DAYS, or was discovered
+        before the feed window (LOOKBACK_DAYS + CONTEXT_DAYS), after which no update can arrive. Its latest size
+        becomes final_acres and `large` is final_acres >= LARGE_ACRES, the model's target. Resolved fires are
+        never revisited."""
+        now = int(self.clock()) if now is None else int(now)
+        stale = now - STALE_CONTAINED_DAYS * DAY_MS
+        aged = now - (LOOKBACK_DAYS + CONTEXT_DAYS) * DAY_MS
+        with self._lock:
+            try:
+                cur = self._db.execute(
+                    """UPDATE live_fires SET
+                         final_acres = COALESCE(size, discovery_acres, 0.0),
+                         large = CASE WHEN COALESCE(size, discovery_acres, 0.0) >= ? THEN 1 ELSE 0 END,
+                         resolved_ms = ?,
+                         resolved_reason = CASE WHEN out_ms IS NOT NULL THEN 'out'
+                                                WHEN contained_ms IS NOT NULL AND contained_ms <= ? THEN 'contained'
+                                                ELSE 'aged out' END
+                       WHERE resolved_ms IS NULL AND (out_ms IS NOT NULL
+                             OR (contained_ms IS NOT NULL AND contained_ms <= ?) OR discovered_ms < ?)""",
+                    (LARGE_ACRES, now, stale, stale, aged))
+                self._db.commit()
+            except sqlite3.Error:
+                self._db.rollback()
+                raise
+        return cur.rowcount
+
+    def outcome_rows(self) -> list[dict]:
+        """Every scored fire with its stored inputs, score, model version and (when resolved) final outcome."""
+        with self._lock:
+            rows = self._db.execute(
+                'SELECT key, name, state, discovered_ms, scored_ms, p, inputs, model_version, size, discovery_acres, '
+                'final_acres, large, resolved_ms, resolved_reason FROM live_fires ORDER BY discovered_ms').fetchall()
+        return [dict(r) for r in rows]
 
     # ---------------------------------------------------------------- reading
     def _summary(self, i: int, r: sqlite3.Row) -> dict:
@@ -204,7 +280,26 @@ class LiveService:
             return None
         inputs = json.loads(r['inputs'])
         return {**self._summary(0, r), **self.store.explain(pd.DataFrame([inputs])), 'inputs': inputs,
-                'scored_ms': r['scored_ms']}
+                'scored_ms': r['scored_ms'], **self.fire_extras(r, inputs)}
+
+    def live_context(self):
+        with self._context_lock:
+            if self._context is None:
+                from app.context import live_context_for
+                self._context = live_context_for(self.stations, self._data_dir)
+            return self._context
+
+    def fire_extras(self, r: sqlite3.Row, inputs: dict) -> dict:
+        """`context` and `models` for one live fire (computed once per key, then cached in memory)."""
+        from app.context import no_context
+        active = self.store.active_model_spec()
+        try:
+            year = local_time(r['discovered_ms'], r['state'], r['lon']).year
+            return self.live_context().extras(r['key'], inputs=inputs, state=str(r['state']), year=year,
+                                              active=active, p=float(r['p']))
+        except Exception:  # missing context data never breaks the detail view
+            log.exception('live context failed for %s', r['key'])
+            return no_context(active, float(r['p']))
 
     def calibration(self) -> dict:
         """Expected vs real large fires over every tracked fire discovered at least RESOLVE_DAYS ago.
