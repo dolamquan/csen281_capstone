@@ -67,7 +67,7 @@ export const liveView: View = {
 
     const statusLine = status.ok === false
       ? `<span class="bad">Feed unreachable</span> · ${esc(status.error ?? '')} · showing what was last fetched`
-      : `<span class="ok">Feed OK</span> · updated ${ago(status.last_poll_ms)} · checks every ${status.poll_minutes} min · ${num(status.tracked)} fires tracked`;
+      : `<span class="ok">Feed OK</span> · updated ${ago(status.last_poll_ms)} · checks every ${status.poll_minutes} min · ${num(status.tracked)} fires tracked${status.persistent === false ? ' <span class="bad">History is not on a persistent disk and resets on restart.</span>' : ''}`;
 
     panel.innerHTML = `
       <header class="ph">

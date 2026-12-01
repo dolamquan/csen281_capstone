@@ -1,8 +1,9 @@
 """POST /api/report: the scenario Result JSON in, a printable HTML plan report out (see app/report.py)."""
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import ValidationError
 
+from app.limits import heavy
 from app.report import CSP, ReportInput, render_report
 
 MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -24,7 +25,7 @@ async def _read_capped(request: Request) -> bytes:
 def build_router() -> APIRouter:
     router = APIRouter()
 
-    @router.post('/api/report', response_class=HTMLResponse,
+    @router.post('/api/report', response_class=HTMLResponse, dependencies=[Depends(heavy)],
                  summary='Printable plan report (HTML) for a region scenario result')
     async def report(request: Request) -> HTMLResponse:
         body = await _read_capped(request)

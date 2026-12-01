@@ -31,6 +31,7 @@ CAL_EDGES = [0, 0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0]     # as app/prepare.
 DRIFT_QUANTILES = (0.005, 0.995)          # an input outside the middle 99% of the reference fires counts as out
 CATEGORICAL = ('STATE', 'OWNER')
 UNRECORDED = 'unrecorded'                 # fires scored before the model version was stored
+AT_DISCOVERY_MS = 86_400_000              # scored within a day of discovery counts as scored at discovery
 EXPORT_EXTRA = ['large', 'final_acres', 'model_version', 'key', 'discovered_ms', 'resolved_ms', 'resolved_reason', 'p']
 LIMITS = [
     'No weather, drought or fuel-moisture inputs: a fire on a red-flag day scores like one on a calm day.',
@@ -79,6 +80,14 @@ def score_block(p: Iterable[float], y: Iterable[int], threshold: float) -> dict:
             'recall': round(tp / n_large, 4) if n_large else None}
 
 
+def is_late(scored_ms, discovered_ms) -> bool:
+    """True when a fire was first scored more than AT_DISCOVERY_MS after discovery (server down, asleep or just
+    started), so its score is not an at-discovery prediction. Unknown times count as not late."""
+    if scored_ms is None or discovered_ms is None or pd.isna(scored_ms) or pd.isna(discovered_ms):
+        return False
+    return int(scored_ms) - int(discovered_ms) > AT_DISCOVERY_MS
+
+
 def _month(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime('%Y-%m')
 
@@ -97,10 +106,18 @@ def resolved_frame(rows: list[dict]) -> pd.DataFrame:
 
 
 def resolved_metrics(rows: list[dict], threshold: float) -> dict:
-    """Overall scores on resolved fires plus calibration bins, a by-month roll and a block per model version."""
+    """Overall scores on resolved fires plus calibration bins, a by-month roll and a block per model version.
+
+    Only fires scored at discovery count: a fire first scored days later (see `is_late`) is not the prediction
+    the live check is about, so it is left out and counted in `late_excluded`. Rows without `scored_ms` count."""
     frame = resolved_frame(rows)
+    late = (frame.apply(lambda r: is_late(r.get('scored_ms'), r.get('discovered_ms')), axis=1)
+            if not frame.empty and 'scored_ms' in frame else pd.Series(False, index=frame.index, dtype=bool))
+    n_late = int(late.sum())
+    frame = frame[~late.astype(bool)].reset_index(drop=True)
     if frame.empty:
-        return {**score_block([], [], threshold), 'calibration': [], 'by_month': [], 'by_version': []}
+        return {**score_block([], [], threshold), 'calibration': [], 'by_month': [], 'by_version': [],
+                'late_excluded': n_late}
     p, y = frame['p'].to_numpy(), frame['large'].to_numpy()
     months = frame['discovered_ms'].map(_month)
     by_month = [{'month': m, **score_block(g['p'], g['large'], threshold)}
@@ -109,7 +126,8 @@ def resolved_metrics(rows: list[dict], threshold: float) -> dict:
                   for v, g in frame.groupby('model_version', sort=True)]
     reasons = frame['resolved_reason'].fillna('unknown').value_counts().to_dict()
     return {**score_block(p, y, threshold), 'calibration': calibration_bins(p, y), 'by_month': by_month,
-            'by_version': by_version, 'reasons': {str(k): int(v) for k, v in reasons.items()}}
+            'by_version': by_version, 'reasons': {str(k): int(v) for k, v in reasons.items()},
+            'late_excluded': n_late}
 
 
 # ---------------------------------------------------------------- drift

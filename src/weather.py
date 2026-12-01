@@ -381,9 +381,29 @@ def refresh_latest(cache_dir=None, variables=VARIABLES, session=None) -> dict:
     return {'date': newest.isoformat(), 'ok': True, 'message': f'cached {len(variables)} variables for {newest}'}
 
 
-def latest_for_points(lats, lons, variables=VARIABLES, cache_dir=None, today: date | None = None
-                      ) -> tuple[pd.DataFrame, date | None]:
-    """Live features from the newest cached gridMET day (treated as D-1), refreshing at most once a day."""
+def live_discovery_days(discovery_days, newest: date, n: int) -> np.ndarray:
+    """Per-fire discovery day to sample weather for, given the newest cached gridMET day.
+
+    Without discovery days every fire is treated as discovered the day after `newest` (newest = D-1). With them,
+    a fire whose D-1 is not published yet (after `newest`) is clamped to newest + 1, as gridMET runs a day or two
+    behind; an older fire keeps its own day, so its D-1 is read from the cache when held there and is NaN when not.
+    Old fires never receive today's weather."""
+    cap = np.datetime64(newest + timedelta(days=1), 'D')
+    if discovery_days is None:
+        return np.full(n, cap)
+    days = _as_days(np.atleast_1d(np.asarray(discovery_days, dtype=object)))
+    if len(days) != n:
+        raise ValueError(f'{len(days)} discovery days for {n} points')
+    return np.where(np.isnat(days) | (days > cap), cap, days)
+
+
+def latest_for_points(lats, lons, variables=VARIABLES, cache_dir=None, today: date | None = None,
+                      discovery_days=None) -> tuple[pd.DataFrame, date | None]:
+    """Live features from the cached gridMET days, refreshing at most once a day.
+
+    `discovery_days` (one per point, optional) are the fires' local discovery dates: each fire's D-1 is sampled
+    when the cache holds it, the newest day stands in for a D-1 gridMET has not published yet, and a D-1 older
+    than the cache gives NaN (see `live_discovery_days`). Returns the features and the newest cached day."""
     cache = Path(cache_dir) if cache_dir else default_cache_dir()
     today = today or date.today()
 
@@ -403,7 +423,7 @@ def latest_for_points(lats, lons, variables=VARIABLES, cache_dir=None, today: da
     if newest is None:
         log.warning('no gridMET grid cached for %s; weather features are NaN', variables)
         return pd.DataFrame(np.nan, index=range(n), columns=feature_names(variables), dtype='float32'), None
-    disc = np.full(n, np.datetime64(newest + timedelta(days=1), 'D'))
+    disc = live_discovery_days(discovery_days, newest, n)
     parts = [_features([open_netcdf3(files[v][newest])], v, lats, lons, disc) for v in variables]
     return pd.concat(parts, axis=1), newest
 

@@ -15,6 +15,7 @@ import pandas as pd
 from src.clustering import grid_index
 from src.placement import insert_station
 from src.serving import align_categories, load_bundle, predict_bundle
+from src.siting import haversine_km
 from src.registry import load_active
 from src.station_set import read_marker, resolve_model_dir, resolve_results
 from src.webdata import Pairs, cell_bounds, evaluate_sites, first_reach, group_contributions, nearest_candidate
@@ -48,6 +49,13 @@ STRATEGY_LABELS = {'model-guided': 'Model-guided', 'model-guided on acres': 'Mod
 
 
 AGENCIES = {'USFS', 'BLM', 'BIA', 'NPS', 'FWS', 'BOR'}
+# What-if and plan numbers rescore fires with a closer station. The model learned that distance and large fires go
+# together, not that a station causes the drop: part of distance stands in for the place itself (the Part 6 ablation
+# gain falls from +0.016 to +0.013 PR-AUC once fire history is known). Read them as best-case estimates.
+ESTIMATE_NOTE = ('Best case, not a promise: the model links distance with large fires, but part of that link is the '
+                 'place itself, so real savings are likely smaller. Distances are straight-line; drive time is '
+                 'checked only for the refined site points.')
+FEDERAL_NEAR_KM = 15.0             # a federal or state wildland station this close already gives initial attack
 
 
 def fire_name(raw: object) -> str | None:
@@ -109,6 +117,18 @@ class Store:
         far = self.fires[self.fires['LARGE'].astype(bool) & (self.fires['D1_KM'] > REACH_KM)]
         self._far = pd.DataFrame({'lat': far['LATITUDE'].to_numpy(float), 'lon': far['LONGITUDE'].to_numpy(float),
                                   'acres': far['FIRE_SIZE'].to_numpy(float)})
+        fed = np.array([[r[1], r[0]] for r in self.federal], dtype=float).reshape(-1, 2)
+        self._fed_lat, self._fed_lon = fed[:, 0], fed[:, 1]
+
+    def nearest_federal(self, lat: float, lon: float) -> dict | None:
+        """Nearest federal or state wildland station (not in the model's station layer), or None if none loaded."""
+        if not len(self._fed_lat):
+            return None
+        km = haversine_km(lat, lon, self._fed_lat, self._fed_lon)
+        i = int(np.argmin(km))
+        name, agency = self.federal[i][2], self.federal[i][3]
+        return {'km': round(float(km[i]), 1), 'name': str(name), 'agency': str(agency),
+                'nearby': bool(km[i] <= FEDERAL_NEAR_KM)}
 
     # ---------------------------------------------------------------- loading
     @classmethod
@@ -226,6 +246,8 @@ class Store:
                 'stations_25km': int(row['STATIONS_25KM'].iloc[0]),
                 'cell_type': TYPE_ORDER[self.cells[pos][2]] if pos is not None else None,
                 'base_logit': float(contrib[0, -1]), 'groups': groups,
+                'federal': self.nearest_federal(float(row['LATITUDE'].iloc[0]), float(row['LONGITUDE'].iloc[0])),
+                'estimate_note': ESTIMATE_NOTE,
                 'curve': [{'km': km, 'p': round(float(p), 4)} for km, p in zip(CURVE_KM, curve)]}
 
     def fire_detail(self, fire_id: int) -> dict | None:
@@ -274,6 +296,7 @@ class Store:
                          'fires_per_year': float(c.at[s, 'f']), 'avoided': round(m, 3),
                          'avoided_acres': round(marginal_acres[k], 1) if marginal_acres else None,
                          'acres_each': float(c.at[s, 'acres'])})
+            rows[-1]['federal'] = self.nearest_federal(rows[-1]['lat'], rows[-1]['lon'])
         return rows
 
     def _evaluate(self, sites: list[int]) -> dict:
@@ -320,7 +343,7 @@ class Store:
         best = self.placement['scored']['model-guided']
         return {'sites': self._site_rows(out['sites'], out['marginal']), 'fires': out['fires'],
                 'acres': out['acres'], 'helped': out['helped'], 'best_same_budget': best[min(n, len(best) - 1)],
-                'growth': n / self.meta()['n_stations']}
+                'growth': n / self.meta()['n_stations'], 'estimate': 'best case', 'estimate_note': ESTIMATE_NOTE}
 
     def plan(self, unit: str, budget: int, fit_only: bool) -> dict:
         p = self.placement
@@ -341,7 +364,7 @@ class Store:
                 'acres': out['acres'], 'helped': out['helped'], 'strategies': strategies,
                 'hindsight': p['hindsight'], 'vs_covering': model[b] / covering[b] if covering[b] else None,
                 'growth': len(out['sites']) / self.meta()['n_stations'], 'large_per_year': p['large_per_year'],
-                'max_budget': len(order)}
+                'max_budget': len(order), 'estimate': 'best case', 'estimate_note': ESTIMATE_NOTE}
 
     def _station_sources(self) -> list[dict]:
         if self.meta_model.get('stations') == 'federal':

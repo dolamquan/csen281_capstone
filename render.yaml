@@ -32,3 +32,7 @@ services:
         sync: false
       - key: CAPSTONE_STATIONS
         value: hifld
+      - key: FFH_ADMIN_TOKEN       # secret: protects saving/deleting scenarios and live refresh (docs/DEPLOY.md)
+        sync: false
+      - key: FFH_RATE_LIMIT        # requests a minute per IP on model/plan endpoints; 0 turns it off
+        value: "60"

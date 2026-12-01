@@ -296,7 +296,7 @@ flowchart TB
 | What-if | click to propose stations; large fires and acres avoided, repainted cells | `POST /api/whatif` |
 | Plan builder | an animated simulation of the model-guided plan, 1-100 stations, against other rules, with real large fires turning green as stations reach them | `GET /api/plan` |
 | Under-served | the four RQ2 types, land ownership and the help that fits | `GET /api/areas` |
-| Model health | test scores, calibration, expected vs real by year, live check, sources | `GET /api/health` |
+| Model health | test scores, calibration, expected vs real by year, live check, sources | `GET /api/model-health` |
 
 Stack: FastAPI + Uvicorn, pandas, XGBoost, SHAP via XGBoost's own contributions; Vite, TypeScript, MapLibre GL,
 OpenFreeMap tiles (no key), the Overpass typeface. More detail: `app/README.md`.

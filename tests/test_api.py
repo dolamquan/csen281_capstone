@@ -154,9 +154,33 @@ def test_areas_lists_four_types_with_help(client):
 
 
 def test_health_and_layers(client):
-    health = client.get('/api/health').json()
+    health = client.get('/api/model-health').json()
     assert health['metrics']['ROC-AUC'] > 0.8
     assert sum(b['n'] for b in health['calibration']['bins']) > 400_000
     cells = client.get('/api/layers/cells').json()
     assert cells['type'] == 'FeatureCollection' and len(cells['features']) == 8025
     assert len(client.get('/api/layers/stations').json()) == 52057
+
+
+def test_old_health_path_is_gone_and_healthz_stays(client):
+    assert client.get('/api/health').status_code == 404
+    assert client.get('/api/healthz').json()['ok'] is True
+
+
+def test_heavy_endpoints_are_rate_limited_when_configured():
+    from app import limits
+    try:
+        with TestClient(create_app(serve_frontend=False, rate_limit=3)) as c:
+            codes = [c.get('/api/plan', params={'budget': 5}).status_code for _ in range(4)]
+            assert codes == [200, 200, 200, 429]
+            assert c.post('/api/whatif', json={'sites': []}).status_code == 429     # shared per-client budget
+            assert c.get('/api/meta').status_code == 200                            # light endpoints are not
+    finally:
+        limits.configure(0)
+
+
+def test_live_refresh_needs_admin_token_when_set(client, monkeypatch):
+    monkeypatch.setenv('FFH_ADMIN_TOKEN', 'tok')
+    assert client.post('/api/live/refresh').status_code == 401
+    # with the token it passes the guard; live mode is off in tests, so the endpoint itself answers 503
+    assert client.post('/api/live/refresh', headers={'X-Admin-Token': 'tok'}).status_code == 503

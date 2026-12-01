@@ -34,7 +34,12 @@ export interface FireModelScore {
   version: string; label: string | null; feature_set: string | null; active: boolean; covers: boolean;
   p: number | null; p_low: number | null; p_high: number | null; flagged: boolean | null; note: string | null;
 }
+/** Nearest federal or state wildland station (not in the model's station layer); `nearby` = within 15 km. */
+export interface FederalNear { km: number; name: string; agency: string; nearby: boolean }
+/** What-if and plan numbers are best-case model estimates, not promised savings. */
+export interface Estimate { estimate?: 'best case'; estimate_note?: string }
 export interface FireDetail extends Fire {
+  federal?: FederalNear | null; estimate_note?: string;
   year: number; doy: number; d2: number; d3: number; stations_25km: number; cell_type: string | null;
   base_logit: number; groups: { group: string; value: number }[]; curve: { km: number; p: number }[];
   context?: FireContext | null; models?: FireModelScore[] | null;
@@ -46,11 +51,13 @@ export interface LiveFire extends Fire {
 export interface LiveFireDetail extends LiveFire {
   d2: number; d3: number; stations_25km: number; cell_type: string | null; base_logit: number;
   groups: { group: string; value: number }[]; curve: { km: number; p: number }[]; scored_ms: number;
+  federal?: FederalNear | null; estimate_note?: string;
   context?: FireContext | null; models?: FireModelScore[] | null;
 }
 export interface LiveStatus {
   ok: boolean | null; error: string | null; last_poll_ms: number | null; new: number; fetched: number;
   tracked: number; last_7_days: number; source: string; poll_minutes: number; running: boolean;
+  persistent?: boolean | null; followed?: number;
 }
 export interface SitePoint {
   lat: number; lon: number; model_lat: number; model_lon: number; road_ok: boolean | null; snap_m: number | null;
@@ -61,6 +68,7 @@ export interface Site {
   site: number; rank: number; name: string; lat: number; lon: number; type: string; km_today: number;
   cell_lat: number; cell_lon: number; point: SitePoint | null;
   fires_per_year: number; avoided: number; avoided_acres?: number | null; acres_each: number; snap_km?: number;
+  federal?: FederalNear | null;
 }
 /** A cell a plan lowers; `steps` lists [build step (0-based), risk after it] each time a station lowered it. */
 /** A federal or state wildland station: [lon, lat, name, agency, kind]. */
@@ -71,8 +79,10 @@ export interface Coverage {
   radius_km: number; years: string; total: number; reached: number; acres_reached: number; acres_total: number;
   fires: [number, number, number, number][];
 }
-export interface WhatIf { sites: Site[]; fires: number; acres: number; helped: Helped[]; best_same_budget: number; growth: number }
-export interface Plan {
+export interface WhatIf extends Estimate {
+  sites: Site[]; fires: number; acres: number; helped: Helped[]; best_same_budget: number; growth: number;
+}
+export interface Plan extends Estimate {
   label: string; unit: 'fires' | 'acres'; budget: number; fit_only: boolean; sites: Site[]; fires: number; acres: number;
   helped: Helped[]; strategies: { key: string; label: string; curve: number[] }[]; hindsight: number[];
   vs_covering: number | null; growth: number; large_per_year: number; max_budget: number; coverage: Coverage;
@@ -92,7 +102,7 @@ export interface Health {
     by_year: { year: number; n: number; large: number; expected: number }[]; base_rate: number };
   sources: { name: string; use: string; detail: string }[];
   live: { tracked: number; checked: number; min_age_days: number; large: number; expected: number;
-    at_discovery: number } | null;
+    at_discovery: number; late?: number } | null;
 }
 
 export class ApiError extends Error {
@@ -101,8 +111,40 @@ export class ApiError extends Error {
 
 const cache = new Map<string, Promise<unknown>>();
 
+const TOKEN_KEY = 'ffh-admin-token';
+const ADMIN_HEADER = 'X-Admin-Token';
+
+/** The admin token for saving changes (sessionStorage, so it is forgotten when the tab closes). */
+function adminToken(): string | null {
+  try { return sessionStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+
+function storeAdminToken(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch { /* storage blocked: the token is asked for again next time */ }
+}
+
+function send(path: string, init?: RequestInit): Promise<Response> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const token = adminToken();
+  if (token) headers[ADMIN_HEADER] = token;
+  return fetch(path, { ...init, headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) } });
+}
+
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...init });
+  let res = await send(path, init);
+  const mutating = (init?.method ?? 'GET').toUpperCase() !== 'GET';
+  if (res.status === 401 && mutating) {
+    // a deployed server protects saved state with FFH_ADMIN_TOKEN: ask once, remember for this tab, retry once
+    storeAdminToken(null);
+    const token = window.prompt('Admin token required to save changes:');
+    if (!token) throw new ApiError(401, 'Admin token required to save changes');
+    storeAdminToken(token.trim());
+    res = await send(path, init);
+    if (res.status === 401) storeAdminToken(null);
+  }
   if (!res.ok) {
     let detail = `${res.status} ${res.statusText}`;
     try { detail = (await res.json()).detail ?? detail; } catch { /* body was not JSON */ }
@@ -133,7 +175,7 @@ export const api = {
   plan: (unit: string, budget: number, fitOnly: boolean) =>
     cached<Plan>(`/api/plan?unit=${unit}&budget=${budget}&fit_only=${fitOnly}`),
   areas: () => cached<Areas>('/api/areas'),
-  health: () => request<Health>('/api/health'),
+  health: () => request<Health>('/api/model-health'),
   liveStatus: () => request<LiveStatus>('/api/live/status'),
   liveFires: (days: number) => request<LiveFire[]>(`/api/live/fires?days=${days}`),
   liveFire: (key: string) => request<LiveFireDetail>(`/api/live/fire?key=${encodeURIComponent(key)}`),

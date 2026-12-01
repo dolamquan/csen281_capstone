@@ -100,7 +100,7 @@ export const fireView: View = {
       <section class="ps">
         <h2>If help were closer</h2>
         ${curve(d)}
-        <p class="note">A new station 5 km away would put this fire at ${pct(at5.p, 1)}; the lowest on the curve is ${pct(best.p, 1)} at ${best.km} km. This is what the model learned from similar fires, not proof a station would have stopped this one.</p>
+        <p class="note">A new station 5 km away would put this fire at ${pct(at5.p, 1)}; the lowest on the curve is ${pct(best.p, 1)} at ${best.km} km. This is a best case: the model learned that distance and large fires go together, and part of that is the place itself, so a real station would likely help less. Distances are straight-line, not drive time.</p>
       </section>
       ${conditionsSection(d.context)}
       ${modelScoresSection(d.models)}
@@ -131,7 +131,9 @@ export const fireView: View = {
           <tr><td>Second nearest</td><td class="num">${km(d.d2)}</td></tr>
           <tr><td>Third nearest</td><td class="num">${km(d.d3)}</td></tr>
           <tr><td>Stations within 25 km</td><td class="num">${d.stations_25km}</td></tr>
+          ${d.federal ? `<tr><td>Nearest federal or state wildland station<div class="muted" style="font-size:12px">${esc(d.federal.name)} (${esc(d.federal.agency)})</div></td><td class="num">${km(d.federal.km)}</td></tr>` : ''}
         </tbody></table>
+        <p class="note">The model measures distance to fire stations in the HIFLD layer, which is mostly town and county stations. Federal and state wildland crews are not in it${d.federal?.nearby ? `; one is ${km(d.federal.km)} away here, so help may be closer than the model assumes` : ''}.</p>
       </section>
       ${type ? `<section class="ps">
         <h2>The place</h2>

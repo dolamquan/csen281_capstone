@@ -140,7 +140,7 @@ export const planView: View = {
         <section class="ps" aria-label="Simulation">
           <div class="sim-counters" aria-live="polite">
             <div><div class="n is-ink" id="s-k">0<small> / ${t.n}</small></div><div class="l">stations built</div></div>
-            <div><div class="n" id="s-avoided">0</div><div class="l">${acres ? 'acres' : 'large fires'} avoided a year (model)</div></div>
+            <div><div class="n" id="s-avoided">0</div><div class="l">${acres ? 'acres' : 'large fires'} avoided a year (model, best case)</div></div>
             <div><div class="n" id="s-reached">0</div><div class="l">real large fires now within ${cov.radius_km} km of a station</div></div>
           </div>
           <div class="sim-transport">
@@ -163,6 +163,7 @@ export const planView: View = {
           <div class="sim-chart" id="s-chart"></div>
           <p class="lead-s" id="s-compare"></p>
           <p class="note">The model counts expected large fires avoided a year across 2019–2024 (the curve). The green dots count something simpler and observed: of the ${num(cov.total)} large fires in ${cov.years.replace('-', '–')} that started more than ${cov.radius_km} km from any station, how many would have had a new station within ${cov.radius_km} km. A station within reach shortens the drive; it does not guarantee the fire stays small.</p>
+          ${p.estimate_note ? `<p class="note">${esc(p.estimate_note)}</p>` : ''}
         </section>
         <section class="ps">
           <h2>Same budget, other rules</h2>

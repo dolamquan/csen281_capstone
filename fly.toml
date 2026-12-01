@@ -14,7 +14,9 @@ kill_timeout = "25s"
   FFH_LIVE = "1"
   FFH_JOBS = "1"
   CAPSTONE_STATIONS = "hifld"
-  # DATA_URL, DATA_SHA256 and OSRM_URL are set with `fly secrets set` (docs/DEPLOY.md)
+  FFH_RATE_LIMIT = "60"   # requests a minute per IP on model/plan endpoints; 0 turns it off
+  # DATA_URL, DATA_SHA256, FFH_ADMIN_TOKEN and OSRM_URL are set with `fly secrets set` (docs/DEPLOY.md).
+  # FFH_ADMIN_TOKEN protects saving/deleting scenarios and live refresh: never put its value in this file.
 
 # one volume, one machine: the live poller and SQLite state must not be split across machines
 [[mounts]]

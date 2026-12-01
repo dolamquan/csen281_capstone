@@ -60,6 +60,23 @@ def test_resolved_metrics_use_only_resolved_fires_and_split_by_version_and_month
     assert sum(b['n'] for b in m['calibration']) == 4
 
 
+def test_resolved_metrics_leave_out_fires_scored_late():
+    on_time = [{**row('a', 0.9, 1), 'scored_ms': NOW - 40 * DAY + 3_600_000},
+               {**row('b', 0.1, 0), 'scored_ms': NOW - 40 * DAY + DAY}]          # exactly a day: on time
+    late = [{**row('c', 0.05, 1), 'scored_ms': NOW - 40 * DAY + 2 * DAY}]
+    m = outcomes.resolved_metrics(on_time + late, threshold=0.5)
+    assert m['n'] == 2 and m['n_large'] == 1 and m['late_excluded'] == 1
+    assert outcomes.resolved_metrics(late, threshold=0.5)['n'] == 0
+    assert outcomes.resolved_metrics(late, threshold=0.5)['late_excluded'] == 1
+    assert outcomes.resolved_metrics([row('d', 0.3, 0)], threshold=0.5)['late_excluded'] == 0   # no scored_ms
+    assert not outcomes.is_late(None, NOW) and outcomes.is_late(NOW + DAY + 1, NOW)
+
+
+def test_labelled_export_keeps_late_fires():
+    rows = [{**row('a', 0.9, 1), 'scored_ms': NOW}]          # scored long after discovery
+    assert len(outcomes.labelled_frame(rows, FEATURES)) == 1
+
+
 def test_empty_rows_give_an_honest_empty_block():
     m = outcomes.resolved_metrics([], threshold=0.5)
     assert m['n'] == 0 and m['brier'] is None and m['calibration'] == [] and m['by_month'] == []
@@ -167,10 +184,16 @@ def test_poll_resolves_out_stale_contained_and_aged_fires(store, tmp_path):
     assert rows['CONT']['resolved_reason'] == 'contained' and rows['CONT']['large'] == 0
     assert rows['OPEN']['resolved_ms'] is None and rows['RECENT']['resolved_ms'] is None
     assert {r['model_version'] for r in rows.values()} == {'test-1'}
-    # 60 days on, nothing new arrives: the open fire has left the feed window and resolves on its last size
+    # 60 days on, nothing new arrives: the open fire has left the feed window but is still followed, not resolved
     clock['now'] = NOW + 60 * DAY
     feeds[0] = []
-    assert svc.resolve_outcomes() == 2
+    assert svc.resolve_outcomes() == 1                       # RECENT: contained for a month
+    rows = {r['key']: r for r in svc.outcome_rows()}
+    assert rows['RECENT']['resolved_reason'] == 'contained' and rows['OPEN']['resolved_ms'] is None
+    # past MAX_TRACK_DAYS it resolves on its last size
+    from app.live import MAX_TRACK_DAYS
+    clock['now'] = NOW + (MAX_TRACK_DAYS + 1) * DAY
+    assert svc.resolve_outcomes() == 1
     rows = {r['key']: r for r in svc.outcome_rows()}
     assert rows['OPEN']['resolved_reason'] == 'aged out' and rows['OPEN']['final_acres'] == 50
     assert svc.resolve_outcomes() == 0          # resolved once, never revisited

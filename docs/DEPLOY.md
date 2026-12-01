@@ -26,6 +26,8 @@ Code, frozen models (`models/`) and `results/placement*.json` are baked into the
 | `FFH_JOBS` | `1` | Background jobs switch, for the jobs feature |
 | `OSRM_URL` | public demo | Road-routing server for site road checks |
 | `CAPSTONE_STATIONS` | `hifld` | Only `hifld` models ship in git; `federal` needs `models_federal/` in the image |
+| `FFH_ADMIN_TOKEN` | unset | **Set it as a secret on any public deploy.** Saving, changing or deleting scenarios and `POST /api/live/refresh` then need the header `X-Admin-Token: <token>` (the web app asks for it once per tab). Unset, those endpoints are open and the server logs a warning at startup |
+| `FFH_RATE_LIMIT` | `60` | Requests a minute per client IP on the endpoints that run the model or a plan (`/api/whatif`, `/api/plan`, fire detail, live fire detail, scenario evaluate, `/api/report`, live refresh); over it they answer 429 with `Retry-After`. `0` turns it off |
 
 Changing `DATA_URL`/`DATA_SHA256` to a new bundle makes the next start install it; otherwise nothing is
 downloaded. If the download fails but a complete bundle is already on the volume, the old one is kept.
@@ -76,7 +78,8 @@ Open http://localhost:8080 (API docs at `/api/docs`). Add `-e FFH_LIVE=0` to kee
 
 1. Push the branch; in Render choose **New > Blueprint** and select the repo. Render reads `render.yaml`
    (Docker web service, 1 GB disk at `/data`, health check `/api/meta`).
-2. When prompted, fill `DATA_URL` and `DATA_SHA256` (and `OSRM_URL` if you run your own OSRM).
+2. When prompted, fill `DATA_URL`, `DATA_SHA256` and `FFH_ADMIN_TOKEN` (a long random string, e.g.
+   `openssl rand -hex 24`), and `OSRM_URL` if you run your own OSRM.
 3. Deploy. The first start downloads the bundle (about 36 MB) and loads the model; allow 1-2 minutes before the
    health check passes. Later deploys reuse the disk and download nothing.
 4. To roll out new data: publish `data-v2`, update `DATA_URL`/`DATA_SHA256` in the dashboard, redeploy.
@@ -88,6 +91,7 @@ fly launch --no-deploy --copy-config       # keep fly.toml; choose a unique app 
 fly volumes create ffh_data --size 1 --region sjc
 fly secrets set DATA_URL=https://github.com/<owner>/<repo>/releases/download/data-v1/app-data-v1.tar.gz \
                 DATA_SHA256=<hash from package_data.py>
+fly secrets set FFH_ADMIN_TOKEN="$(openssl rand -hex 24)"   # keep a copy: the web app asks for it to save scenarios
 fly deploy
 fly logs                                   # "installed data bundle v1 ..." then uvicorn's startup line
 ```

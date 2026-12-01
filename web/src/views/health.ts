@@ -58,9 +58,9 @@ export const healthView: View = {
         </div>
         <section class="sheet">
           <h2>Live check</h2>
-          ${h.live && h.live.checked > 0 ? `<p class="sub">Every live fire discovered at least ${h.live.min_age_days} days ago, open or out, with its latest reported size. The set is chosen by age, never by outcome.</p>
+          ${h.live && h.live.checked > 0 ? `<p class="sub">Every live fire discovered at least ${h.live.min_age_days} days ago and scored within a day of discovery, open or out, with its latest reported size. The set is chosen by age, never by outcome.${h.live.late ? ` ${num(h.live.late)} fires first seen more than a day late (for example after the server slept) are left out, because their score was not made at discovery.` : ''}</p>
             <div class="metrics">
-              <div class="metric"><div class="metric-n">${num(h.live.checked)}</div><div class="metric-l">live fires old enough to check (of ${num(h.live.tracked)} tracked; ${num(h.live.at_discovery)} scored within a day of discovery)</div></div>
+              <div class="metric"><div class="metric-n">${num(h.live.checked)}</div><div class="metric-l">live fires old enough to check (of ${num(h.live.tracked)} tracked)</div></div>
               <div class="metric"><div class="metric-n">${num(h.live.expected, 1)}</div><div class="metric-l">large fires the model expected among them</div></div>
               <div class="metric"><div class="metric-n">${num(h.live.large)}</div><div class="metric-l">that have passed 100 acres</div></div>
             </div>

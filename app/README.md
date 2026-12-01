@@ -12,10 +12,17 @@ model-guided station plan, and shows the RQ2 under-served types.
 | What-if | Click the map to propose stations; large fires and acres avoided, per-site gains, repainted cells | `POST /api/whatif`, `GET /api/sites/snap` |
 | Plan builder | Model-guided plan for 1-100 stations, in fires or acres, against the covering rule and other rules | `GET /api/plan` |
 | Under-served | The four RQ2 cell types, who owns the land, and what kind of help fits | `GET /api/areas` |
-| Model health | Test scores, calibration on 2019-2024, expected vs real by year, sources and limits | `GET /api/health` |
+| Model health | Test scores, calibration on 2019-2024, expected vs real by year, sources and limits | `GET /api/model-health` |
 | Region planner | Pick a state, county or drawn area; remove, add or plan stations; a model-guided plan for that area and budget; save scenarios; printable report for a wildfire protection plan or grant | `/api/regions/*`, `/api/scenarios/*`, `POST /api/report` |
 | Track record | Model card and limits; accuracy on resolved live fires; model versions compared on the same test fires; data freshness | `GET /api/outcomes/summary`, `/api/outcomes/export.csv`, `GET /api/models`, `GET /api/jobs/status` |
 | Fire detail (added) | Weather the day before discovery, drive time to help, terrain, fuel and homes; each model version's chance with its range | `context` and `models` in `GET /api/fires/{id}`, `/api/live/fire` |
+
+`GET /api/healthz` is the platform liveness check; `GET /api/model-health` is the model's scores.
+
+**Guards (app/limits.py).** With `FFH_ADMIN_TOKEN` set, saving, changing or deleting scenarios and
+`POST /api/live/refresh` need the header `X-Admin-Token` (the web app asks once per tab); unset, they are open, as
+for a local run. Endpoints that run the model or a plan are limited to `FFH_RATE_LIMIT` requests a minute per client
+IP (default 60; 0 turns it off; off in tests).
 
 ## Run it
 

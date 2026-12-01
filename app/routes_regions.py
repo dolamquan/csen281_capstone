@@ -1,4 +1,7 @@
-"""Routes for planning regions and saved scenarios, plus the scenario store (SQLite, single tenant, no auth).
+"""Routes for planning regions and saved scenarios, plus the scenario store (SQLite, single tenant).
+
+Saving, changing and deleting scenarios need X-Admin-Token when FFH_ADMIN_TOKEN is set (app/limits.py);
+evaluating one is rate-limited per client.
 
 Mount with  api.include_router(build_router(get_store))  in app/server.py. Saved scenarios live in
 app/data/scenarios.sqlite: id, name, spec JSON and created/updated times in ms.
@@ -14,6 +17,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.limits import heavy, require_admin
 from app.regions import RegionCatalog, contains, simplify
 from app.scenarios import PlanEngine, Result, ScenarioSpec, StationOut
 
@@ -135,11 +139,11 @@ def build_router(get_store: Callable, db_path: Path = DB_PATH, regions_dir: Path
         return eng.station_rows(eng.region_data(lookup(eng, kind, id)).station_ids)
 
     # ------------------------------------------------ scenarios
-    @router.post('/scenarios/evaluate')
+    @router.post('/scenarios/evaluate', dependencies=[Depends(heavy)])
     def evaluate(eng: EngineDep, spec: ScenarioSpec) -> Result:
         return run(eng, spec)
 
-    @router.post('/scenarios')
+    @router.post('/scenarios', dependencies=[Depends(require_admin)])
     def create(spec: ScenarioSpec) -> dict:
         return db.create(spec)
 
@@ -157,20 +161,20 @@ def build_router(get_store: Callable, db_path: Path = DB_PATH, regions_dir: Path
     def read(sid: int) -> dict:
         return saved(sid)
 
-    @router.put('/scenarios/{sid}')
+    @router.put('/scenarios/{sid}', dependencies=[Depends(require_admin)])
     def update(sid: int, spec: ScenarioSpec) -> dict:
         row = db.update(sid, spec)
         if row is None:
             raise HTTPException(status_code=404, detail=f'No scenario with id {sid}')
         return row
 
-    @router.delete('/scenarios/{sid}')
+    @router.delete('/scenarios/{sid}', dependencies=[Depends(require_admin)])
     def delete(sid: int) -> dict:
         if not db.delete(sid):
             raise HTTPException(status_code=404, detail=f'No scenario with id {sid}')
         return {'deleted': sid}
 
-    @router.get('/scenarios/{sid}/evaluate')
+    @router.get('/scenarios/{sid}/evaluate', dependencies=[Depends(heavy)])
     def evaluate_saved(eng: EngineDep, sid: int) -> Result:
         row = saved(sid)
         spec = ScenarioSpec.model_validate({k: v for k, v in row.items()

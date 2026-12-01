@@ -101,15 +101,114 @@ def test_days_window_and_unknown_key(store, tmp_path):
     assert svc.detail('nope') is None
 
 
-def test_live_check_uses_old_enough_fires_whatever_their_outcome(store, tmp_path):
+def test_live_check_leaves_out_fires_scored_late(store, tmp_path):
     fires = [feature('A', 30, 40.0, -121.95, size=500), feature('B', 25, 40.01, -121.96, size=2, out=NOW),
              feature('C', 3, 40.02, -121.97, size=900, out=NOW), feature('D', 60, 41.0, -121.0, size=900)]
     svc = make_service(store, tmp_path, [fires])
     svc.poll()
     cal = svc.calibration()
     assert cal['tracked'] == 3                 # D is older than the tracking window: context only, never scored
-    assert cal['checked'] == 2 and cal['large'] == 1      # C is too recent to count, open or not
-    assert 0 < cal['expected'] < 2 and cal['at_discovery'] == 0   # backfilled on the first poll
+    # A and B are old enough but were backfilled weeks after discovery: not at-discovery predictions
+    assert cal['late'] == 2 and cal['checked'] == 0 and cal['large'] == 0 and cal['expected'] == 0
+    assert cal['at_discovery'] == cal['checked']
+    assert {f['key']: f['late'] for f in svc.fires(days=45)} == {'A': True, 'B': True, 'C': True}
+
+
+def test_live_check_uses_old_enough_on_time_fires_whatever_their_outcome(store, tmp_path):
+    from app.live import LiveService
+    clock = {'now': NOW}
+    feeds = {'now': [feature('A', 0.2, 40.0, -121.95, size=500), feature('B', 0.5, 40.01, -121.96, size=2, out=NOW)]}
+    svc = LiveService(store, tmp_path / 'live.sqlite', fetch=lambda _: feeds['now'], clock=lambda: clock['now'])
+    svc.poll()                                  # both scored within a day of discovery
+    assert [f['late'] for f in svc.fires(days=7)] == [False, False]
+    assert svc.calibration()['checked'] == 0    # too recent to count yet
+    clock['now'] = NOW + 25 * DAY
+    feeds['now'] = []
+    cal = svc.calibration()
+    assert cal['checked'] == 2 and cal['late'] == 0 and cal['large'] == 1 and 0 < cal['expected'] < 2
+
+
+IRWIN_G = '{11111111-2222-3333-4444-555555555555}'
+
+
+def test_fires_past_the_window_are_followed_by_irwin_id_until_max_age(store, tmp_path):
+    from app.live import MAX_TRACK_DAYS, LiveService
+    clock = {'now': NOW}
+    feeds = {'now': [feature(IRWIN_G, 0.5, 40.0, -121.95, size=5), feature('plain-key', 0.5, 40.01, -121.96)]}
+    asked = []
+
+    def by_id(ids):
+        asked.append(list(ids))
+        return [feature(IRWIN_G, (clock['now'] - NOW) / DAY + 0.5, 40.0, -121.95, size=800)]
+
+    svc = LiveService(store, tmp_path / 'live.sqlite', fetch=lambda _: feeds['now'], clock=lambda: clock['now'],
+                      fetch_ids=by_id)
+    svc.poll()
+    assert asked == []                          # still in the feed window: the main query covers it
+    clock['now'] = NOW + 70 * DAY               # past LOOKBACK_DAYS + CONTEXT_DAYS: gone from the main query
+    feeds['now'] = []
+    status = svc.poll()
+    assert status['ok'] and status['followed'] == 1
+    assert asked == [[IRWIN_G]]                 # only well-formed IrwinIDs are looked up
+    rows = {r['key']: r for r in svc.outcome_rows()}
+    assert rows[IRWIN_G]['size'] == 800 and rows[IRWIN_G]['resolved_ms'] is None   # still growing, not cut off
+    clock['now'] = NOW + (MAX_TRACK_DAYS + 1) * DAY
+    svc.poll()
+    rows = {r['key']: r for r in svc.outcome_rows()}
+    assert rows[IRWIN_G]['resolved_reason'] == 'aged out' and rows[IRWIN_G]['final_acres'] == 800
+    assert rows[IRWIN_G]['large'] == 1 and rows['plain-key']['resolved_reason'] == 'aged out'
+
+
+def test_lookup_by_id_failure_does_not_fail_the_poll(store, tmp_path):
+    from app.live import LiveService
+    clock = {'now': NOW}
+    feeds = {'now': [feature(IRWIN_G, 0.5, 40.0, -121.95, size=5)]}
+
+    def broken(ids):
+        raise ConnectionError('by-id lookup down')
+
+    svc = LiveService(store, tmp_path / 'live.sqlite', fetch=lambda _: feeds['now'], clock=lambda: clock['now'],
+                      fetch_ids=broken)
+    svc.poll()
+    clock['now'] = NOW + 70 * DAY
+    feeds['now'] = []
+    status = svc.poll()
+    assert status['ok'] and status['followed'] == 0
+    assert svc.outcome_rows()[0]['size'] == 5
+
+
+def test_fake_feed_never_reaches_the_network_by_id(store, tmp_path):
+    from app.live import fetch_wfigs, fetch_wfigs_ids
+    assert make_service(store, tmp_path, [[]]).fetch_ids is None
+    from app.live import LiveService
+    real = LiveService.__new__(LiveService)          # the default only applies with the real feed
+    LiveService.__init__(real, store, tmp_path / 'other.sqlite', fetch=fetch_wfigs, clock=lambda: NOW)
+    assert real.fetch_ids is fetch_wfigs_ids
+
+
+def test_fetch_by_id_sends_only_irwin_ids_in_batches(monkeypatch):
+    from app import live
+    sent = []
+    monkeypatch.setattr(live, '_query_feed', lambda client, where: sent.append(where) or [])
+    ids = [f'{{{i:08d}-2222-3333-4444-555555555555}}' for i in range(150)] + ["x' OR '1'='1", 'plain']
+    assert live.fetch_wfigs_ids(ids) == []
+    assert len(sent) == 2 and sent[0].startswith("IrwinID IN ('{00000000-") and "OR" not in ''.join(sent)
+    assert sent[0].count(',') == live.ID_BATCH - 1
+    sent.clear()
+    assert live.fetch_wfigs_ids(['plain']) == [] and sent == []
+
+
+def test_persistent_storage_flag(store, tmp_path, monkeypatch):
+    from app import live
+    svc = make_service(store, tmp_path, [[]])
+    monkeypatch.setattr(live.sys, 'platform', 'win32')
+    assert svc.status()['persistent'] is None                       # unknown off Linux
+    monkeypatch.setattr(live.sys, 'platform', 'linux')
+    mount = tmp_path.resolve()
+    monkeypatch.setattr(live.os.path, 'ismount', lambda p: Path(p) == mount)
+    assert svc.status()['persistent'] is True                       # the db folder is its own mount (a volume)
+    monkeypatch.setattr(live.os.path, 'ismount', lambda p: False)
+    assert svc.status()['persistent'] is False                      # on the root filesystem: lost on restart
 
 
 def test_malformed_records_are_skipped_not_fatal(store, tmp_path):

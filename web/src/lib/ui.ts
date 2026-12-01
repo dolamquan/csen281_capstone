@@ -74,10 +74,19 @@ export function googleLink(lat: number, lon: number): string {
 }
 
 /** One line on where a planned station would go and whether a road reaches it. */
-export function sitePlace(s: { lat: number; lon: number; point: { road_ok: boolean | null; minutes: number | null; snap_m: number | null } | null }): string {
+export interface SitePlaceInput {
+  lat: number; lon: number;
+  point: { road_ok: boolean | null; minutes: number | null; snap_m: number | null } | null;
+  federal?: { km: number; name: string; agency: string; nearby: boolean } | null;
+}
+
+export function sitePlace(s: SitePlaceInput): string {
   const parts = coords(s.lat, s.lon, 4).split(', ').map((p) => `<span class="nw">${p}</span>`).join(', ');
-  const xy = `<a href="${googleLink(s.lat, s.lon)}" target="_blank" rel="noopener noreferrer" class="xy-link">${parts}</a>`;
   const road = (tone: string, text: string) => `<span class="road-note${tone}"><i aria-hidden="true"></i><span>${text}</span></span>`;
+  const fed = s.federal?.nearby
+    ? road(' is-warn', `${esc(s.federal.agency)} wildland station ${Math.round(s.federal.km)} km away (${esc(s.federal.name)})`)
+    : '';
+  const xy = `<a href="${googleLink(s.lat, s.lon)}" target="_blank" rel="noopener noreferrer" class="xy-link">${parts}</a>${fed}`;
   const p = s.point;
   if (!p) return xy + road('', 'Cell centre, not refined');
   if (p.road_ok === true) return xy + road(' is-ok', p.minutes !== null ? `On a road, ${Math.round(p.minutes)} min drive to its fires` : 'On a road');

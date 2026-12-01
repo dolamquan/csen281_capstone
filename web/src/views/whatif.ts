@@ -76,13 +76,14 @@ export const whatifView: View = {
           <p class="lede">Click the map to propose a station. The frozen model rescores the 2019–2024 fires of every cell within 60 km, and the map repaints the risk.</p>
         </header>
         <section class="ps" aria-live="polite">
-          <div class="lead"><span class="lead-n">${busy ? '…' : num(fires, 2)}</span><span class="lead-l">large fires avoided a year</span></div>
+          <div class="lead"><span class="lead-n">${busy ? '…' : num(fires, 2)}</span><span class="lead-l">large fires avoided a year, at best</span></div>
           <p class="lead-s">${n ? `About <strong>${num(result?.acres ?? 0)} acres</strong> a year (median-size estimate), ${num(fires / n, 2)} large fires per station.` : 'Propose a station to see what it would avoid.'}</p>
           ${n ? `<div style="margin-top:16px">
             <div style="display:flex;justify-content:space-between;font-size:13px"><span>Against the model's best ${n}</span><strong>${pct(share)}</strong></div>
             <div class="riskbar" style="height:8px;margin-top:6px"><i style="width:${(share * 100).toFixed(1)}%;background:var(--course)"></i></div>
             <p class="note">The model's own ${n}-station plan avoids ${num(best, 2)} a year. Network growth: +${pct(result!.growth, 3)} of ${num(meta.n_stations)} stations.</p>
           </div>` : ''}
+          ${n && result?.estimate_note ? `<p class="note">${esc(result.estimate_note)}</p>` : ''}
           ${message ? `<p class="note" role="status" style="color:var(--warn)">${esc(message)}</p>` : ''}
         </section>
         <section class="ps">

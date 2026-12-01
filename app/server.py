@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app import limits
 from app.jobs import start_scheduler
 from app.live import LiveService
 from app.routes_models import build_router as models_router
@@ -66,14 +67,18 @@ def get_jobs():
     return _jobs
 
 
-def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI:
+def create_app(serve_frontend: bool = True, live: bool | None = None, rate_limit: int | None = None) -> FastAPI:
     # live polling is on by default for the served app, off in tests; FFH_LIVE=0 turns it off
     live = serve_frontend and os.environ.get('FFH_LIVE', '1') != '0' if live is None else live
+    # heavy-endpoint rate limit: FFH_RATE_LIMIT a minute per IP for the served app, off in tests unless passed
+    limits.configure(rate_limit if rate_limit is not None else (limits.limit_from_env() if serve_frontend else 0))
+    Heavy = [Depends(limits.heavy)]
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         global _live, _jobs
         store = get_store()     # fail at startup, not on the first request
+        limits.warn_if_open()
         if live:
             try:
                 _live = LiveService(store, ROOT / 'app' / 'data' / 'live.sqlite')
@@ -115,7 +120,7 @@ def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI
               doy: Annotated[int, Query(ge=1, le=366)]) -> list[dict]:
         return store.day_fires(year, doy)
 
-    @api.get('/api/fires/{fire_id}')
+    @api.get('/api/fires/{fire_id}', dependencies=Heavy)
     def fire(store: StoreDep, fire_id: int) -> dict:
         detail = store.fire_detail(fire_id)
         if detail is None:
@@ -142,14 +147,14 @@ def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI
             raise HTTPException(status_code=404, detail='No candidate site within 30 km of that point')
         return site
 
-    @api.post('/api/whatif')
+    @api.post('/api/whatif', dependencies=Heavy)
     def whatif(store: StoreDep, body: WhatIfRequest) -> dict:
         bad = [s for s in body.sites if s >= store.n_sites()]
         if bad:
             raise HTTPException(status_code=422, detail=f'Unknown site(s): {bad[:5]}')
         return store.whatif(body.sites)
 
-    @api.get('/api/plan')
+    @api.get('/api/plan', dependencies=Heavy)
     def plan(store: StoreDep, unit: Literal['fires', 'acres'] = 'fires',
              budget: Annotated[int, Query(ge=1, le=100)] = 50, fit_only: bool = False) -> dict:
         return store.plan(unit, budget, fit_only)
@@ -158,8 +163,8 @@ def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI
     def areas(store: StoreDep) -> dict:
         return store.areas()
 
-    @api.get('/api/health')
-    def health(store: StoreDep) -> dict:
+    @api.get('/api/model-health')
+    def model_health(store: StoreDep) -> dict:
         out = store.health()
         out['live'] = _live.calibration() if _live is not None else None
         return out
@@ -172,14 +177,14 @@ def create_app(serve_frontend: bool = True, live: bool | None = None) -> FastAPI
     def live_fires(svc: LiveDep, days: Annotated[int, Query(ge=1, le=45)] = 7) -> list[dict]:
         return svc.fires(days)
 
-    @api.get('/api/live/fire')
+    @api.get('/api/live/fire', dependencies=Heavy)
     def live_fire(svc: LiveDep, key: Annotated[str, Query(min_length=1, max_length=80)]) -> dict:
         detail = svc.detail(key)
         if detail is None:
             raise HTTPException(status_code=404, detail='No live fire with that id')
         return detail
 
-    @api.post('/api/live/refresh')
+    @api.post('/api/live/refresh', dependencies=[Depends(limits.require_admin), *Heavy])
     def live_refresh(svc: LiveDep) -> dict:
         return svc.refresh()
 

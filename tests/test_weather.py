@@ -171,6 +171,26 @@ def test_refresh_then_latest_for_points(tmp_path, fake_net):
     assert df.loc[1].isna().all()
 
 
+def test_latest_uses_each_fires_own_day_before_discovery(tmp_path, fake_net):
+    refresh_latest(tmp_path, ['erc'])                     # caches erc for 11-26..11-28 (3 days)
+    disc = [date(2026, 11, 28), date(2026, 11, 30), date(2026, 11, 1), None]
+    df, used = latest_for_points([39.5] * 4, [-120.5] * 4, ['erc'], tmp_path, today=date(2026, 11, 29),
+                                 discovery_days=disc)
+    assert used == date(2026, 11, 28)
+    assert df.loc[0, 'wx_erc'] == pytest.approx(truth('erc', '2026-11-27', 1, 1), abs=1e-3)   # its own D-1
+    assert df.loc[1, 'wx_erc'] == pytest.approx(truth('erc', '2026-11-28', 1, 1), abs=1e-3)   # not out yet: newest
+    assert df.loc[2].isna().all()                          # D-1 older than the cache: NaN, never today's weather
+    assert df.loc[3, 'wx_erc'] == pytest.approx(truth('erc', '2026-11-28', 1, 1), abs=1e-3)   # unknown day
+    assert np.isnan(df.loc[0, 'wx_erc_3d'])                # its 3-day window reaches past the cache
+
+
+def test_latest_rejects_misaligned_discovery_days(tmp_path, fake_net):
+    refresh_latest(tmp_path, ['erc'])
+    with pytest.raises(ValueError):
+        latest_for_points([39.5, 39.5], [-120.5, -120.5], ['erc'], tmp_path, today=date(2026, 11, 29),
+                          discovery_days=[date(2026, 11, 28)])
+
+
 def test_latest_refreshes_once_when_cache_empty(tmp_path, fake_net):
     df, used = latest_for_points([39.5], [-120.5], ['fm100'], tmp_path, today=date(2026, 11, 29))
     assert used == date(2026, 11, 28) and df.notna().all().all()
